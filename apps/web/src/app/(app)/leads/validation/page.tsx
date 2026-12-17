@@ -1,29 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Download,
-  FileSearch,
-  FlaskConical,
-  Info,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowRight, Download, FileSearch, Info } from "lucide-react";
 import type { HitRate } from "@/lib/api";
 import { api } from "@/lib/api";
-import { percent } from "@/lib/format";
+import { num, percent } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
-import {
-  Badge,
-  Button,
-  Card,
-  CodeTag,
-  ErrorBlock,
-  InfoNote,
-  SectionTitle,
-  Stat,
-} from "@/components/neraca/ui";
+import { Badge, Button, CodeTag, ErrorBlock, InfoNote, LoadingBlock, SectionTitle, cn, checkTone } from "@/components/neraca/ui";
 
 const CLASS_ROWS = [
   { key: "factory", label: "Factory" },
@@ -33,12 +18,13 @@ const CLASS_ROWS = [
 ] as const;
 
 const VISIT_LEGEND = [
-  { label: "Unregistered well", colour: "#ee9b2f" },
-  { label: "Registered", colour: "#155a96" },
-  { label: "No well", colour: "#c9c5bb" },
-  { label: "On PDAM", colour: "#5d9bcc" },
-  { label: "Not visited", colour: "#eceae4" },
+  { label: "Unregistered well", colour: "bg-gap" },
+  { label: "Registered or on PDAM", colour: "bg-navy-800" },
+  { label: "No well", colour: "bg-line-strong" },
+  { label: "Not visited", colour: "bg-subtle" },
 ];
+
+const HIT_COLUMNS = ["Leads", "Visited", "Unregistered", "Reg. / PDAM", "No well", "90% interval", "Hit rate"];
 
 const ARIZONA_ROWS = [
   { label: "Truth", value: "ADWR Wells 55: install (else approval) date and location" },
@@ -47,18 +33,7 @@ const ARIZONA_ROWS = [
   { label: "Pass", value: "At least 1.5× the null share, p < 0.05" },
 ];
 
-const TABLE_GRID =
-  "grid grid-cols-[1.15fr_repeat(6,minmax(0,0.78fr))_0.95fr] items-center gap-2 px-5";
-
-type StatusTone = "green" | "amber" | "red" | "gray" | "blue";
-
-function toneFor(value: string): StatusTone {
-  if (value === "done" || value === "pass") return "green";
-  if (value === "planned") return "gray";
-  if (value === "waiting") return "amber";
-  if (value === "fail") return "red";
-  return "blue";
-}
+const PANEL = "-mx-4 border-y border-line bg-surface md:mx-0 md:rounded-xl md:border";
 
 function classRow(label: string, key: string, hits: HitRate[], leads: number) {
   const hit = hits.find((item) => item.lead_class.toLowerCase() === key);
@@ -80,6 +55,57 @@ function classRow(label: string, key: string, hits: HitRate[], leads: number) {
   };
 }
 
+function Count({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div>
+      <dt className="text-[15px] font-medium leading-5 text-ink-2">{label}</dt>
+      <dd>
+        <span className="mt-1 block text-[28px] font-semibold leading-8 text-ink">{value}</span>
+        <span className="block text-[14px] leading-5 text-ink-3">{sub}</span>
+      </dd>
+    </div>
+  );
+}
+
+function HitRow({ name, cells, total = false }: { name: string; cells: string[]; total?: boolean }) {
+  return (
+    <tr className={cn("border-t border-line max-md:relative max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-3", total && "bg-bg")}>
+      <th scope="row" className="text-left font-semibold text-ink max-md:col-span-3 max-md:text-[16px] md:py-3 md:pl-5">
+        {name}
+      </th>
+      {cells.map((cell, index) => {
+        const rate = index === cells.length - 1;
+        return (
+          <td
+            key={HIT_COLUMNS[index]}
+            className={cn(
+              "md:py-3 md:pl-3 md:text-right md:last:pr-5",
+              total && "font-semibold",
+              rate && "font-semibold max-md:absolute max-md:right-4 max-md:top-3",
+              rate && cell !== "—" ? "text-blue-700" : "text-ink",
+            )}
+          >
+            <span className={cn("text-[13px] font-normal leading-[18px] text-ink-3 md:hidden", rate ? "mr-2" : "block")}>
+              {HIT_COLUMNS[index]}
+            </span>
+            {cell}
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
+function ResultNote({ title, badges, children }: { title: string; badges: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-line px-4 py-5 text-[15px] leading-[22px] text-ink-2 max-lg:[&+&]:border-t md:px-5 lg:[&+&]:border-l">
+      <h2 className="text-[20px] font-semibold leading-6 text-ink">{title}</h2>
+      <div className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">{badges}</div>
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  );
+}
+
 export default function LeadsValidationPage() {
   const { role, setRole } = useRole();
   const isInspector = role === "inspector";
@@ -88,7 +114,8 @@ export default function LeadsValidationPage() {
     api.validation(role, signal),
   );
   const hitRateState = useApi(`hit-rate-${role}`, (signal) =>
-    isInspector ? api.hitRate(role, signal) : Promise.resolve([]),
+    // null, not []: useApi keeps this value after a role switch, and [] would read as "no visits"
+    isInspector ? api.hitRate(role, signal) : Promise.resolve(null),
   );
   const summaryState = useApi("leads-public-summary", (signal) => api.leadSummary(signal));
 
@@ -104,354 +131,338 @@ export default function LeadsValidationPage() {
   const totalVisits = rows.reduce((sum, row) => sum + row.visits, 0);
   const totalUnregistered = rows.reduce((sum, row) => sum + row.unregistered, 0);
   const totalConfirmed = rows.reduce((sum, row) => sum + row.confirmed, 0);
+  const hitsLoaded = isInspector && hitRateState.data !== null;
+  /** Visit figures stay a dash until they are loaded; a zero would read as a finding. */
+  const visitFigure = (value: number) => (hitsLoaded ? num(value) : "—");
+  const leadFigure = (value: number) => (summaryState.data ? num(value) : "—");
   const totalRate = totalVisits > 0 ? (100 * totalUnregistered) / totalVisits : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-10 pb-14 pt-8">
-      <div className="flex items-start justify-between gap-6">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
+      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="font-display text-[30px] font-medium leading-9 tracking-[-0.5px] text-ink">
+          <h1 className="text-[28px] font-semibold leading-8 text-ink md:text-[32px] md:leading-10">
             How good are the leads?
           </h1>
-          <p className="mt-2 max-w-[800px] text-[13px] leading-[19px] text-ink-2">
+          <p className="mt-2 max-w-[70ch] text-[16px] leading-6 text-ink-2">
             Every visit is recorded. Site by site this builds the registry no open source has, and
             the hit rate shows which lead classes deserve a visit first.
           </p>
         </div>
-        <Button
-          variant="secondary"
-          size="md"
-          icon={<Download size={15} />}
-          disabled
-          title="No visit has been recorded, so there is no registry to export."
-        >
-          Export registry
-        </Button>
+        <div className="shrink-0 md:w-[240px] md:text-right">
+          <Button size="md" icon={<Download size={18} />} disabled aria-describedby="export-reason">
+            Export registry
+          </Button>
+          {hitsLoaded && totalVisits === 0 && (
+            <p id="export-reason" className="mt-1.5 text-[14px] leading-5 text-ink-3">
+              No visit has been recorded, so there is no registry to export.
+            </p>
+          )}
+        </div>
       </div>
 
       {!isInspector && (
-        <InfoNote tone="amber" className="mt-4 max-w-[820px]" icon={<Info size={14} />}>
+        <InfoNote tone="amber" className="mt-5 max-w-[820px]" icon={<Info size={18} />}>
           Field visits and hit rates are inspector-only, so this page shows the public counts and
-          stays empty.{" "}
-          <button
-            type="button"
-            className="font-medium underline"
-            onClick={() => setRole("inspector")}
-          >
-            Switch to inspector
-          </button>{" "}
-          to load them.
+          stays empty.
+          <span className="block">
+            <button type="button" className="font-semibold underline max-md:min-h-11" onClick={() => setRole("inspector")}>
+              Switch to inspector
+            </button>{" "}
+            to load them.
+          </span>
         </InfoNote>
       )}
 
-      <div className="mt-5 grid grid-cols-4 gap-4">
-        <Stat label="Leads issued" value={String(totalLeads)} sub="Passed all four filters" />
-        <Stat label="Visited" value={isInspector ? String(totalVisits) : "—"} sub={isInspector ? "Field visits recorded" : "Inspector only"} />
-        <Stat label="Unregistered wells" value={isInspector ? String(totalUnregistered) : "—"} sub="Found on a visit" />
-        <Stat label="Hit rate" value={percent(totalRate)} sub="Unregistered ÷ visited" />
-      </div>
+      {summaryState.error && (
+        <div className="mt-5">
+          <ErrorBlock message={summaryState.error} retry={summaryState.reload} />
+        </div>
+      )}
+      {isInspector && hitRateState.error && (
+        <div className="mt-5">
+          <ErrorBlock message={hitRateState.error} retry={hitRateState.reload} />
+        </div>
+      )}
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_440px] items-start gap-5">
-        <div className="space-y-5">
-          <Card padded={false} className="overflow-hidden">
-          <div className="px-5 pb-2 pt-5">
-            <SectionTitle>Hit rate per lead class</SectionTitle>
-            <p className="mt-2 text-[12px] leading-[18px] text-ink-2">
-              A hit is an unregistered well found on a visit. Rates stay as a dash until a class
-              has at least one visit; they are never filled with a guess.
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line-strong pt-4 md:grid-cols-4">
+        <Count label="Leads issued" value={leadFigure(totalLeads)} sub="Passed all four filters" />
+        <Count label="Visited" value={visitFigure(totalVisits)} sub={isInspector ? "Field visits recorded" : "Inspector only"} />
+        <Count label="Unregistered wells" value={visitFigure(totalUnregistered)} sub="Found on a visit" />
+        <Count label="Hit rate" value={percent(totalRate)} sub="Unregistered ÷ visited" />
+      </dl>
+
+      <section className={cn(PANEL, "mt-6")}>
+        <div className="px-4 pb-4 pt-5 md:px-5">
+          <SectionTitle>Hit rate per lead class</SectionTitle>
+          <p className="mt-1.5 max-w-[75ch] text-[15px] leading-[22px] text-ink-2">
+            A hit is an unregistered well found on a visit. Rates stay as a dash until a class
+            has at least one visit; they are never filled with a guess.
+          </p>
+          {isInspector && hitRateState.loading && !hitRateState.data && (
+            <p role="status" className="mt-2 text-[14px] leading-5 text-ink-3">
+              Loading field visits…
             </p>
-          </div>
+          )}
+        </div>
 
-          <div className={`${TABLE_GRID} mt-2 bg-bg py-2 font-mono text-[9px] uppercase tracking-[0.4px] text-ink-3`}>
-            <span>Class</span>
-            <span>Leads</span>
-            <span>Visited</span>
-            <span>Unregistered</span>
-            <span>Reg. / PDAM</span>
-            <span>No well</span>
-            <span>90% interval</span>
-            <span>Hit rate</span>
-          </div>
+        <table className="w-full text-[15px] leading-5 max-md:block">
+          <thead className="max-md:sr-only">
+            <tr className="border-t border-line text-right text-[14px] text-ink-3">
+              <th scope="col" className="py-2.5 pl-5 text-left font-semibold">Class</th>
+              {HIT_COLUMNS.map((column) => (
+                <th key={column} scope="col" className="py-2.5 pl-3 font-semibold last:pr-5">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="max-md:block">
+            {rows.map((row) => (
+              <HitRow
+                key={row.label}
+                name={row.label}
+                cells={[
+                  leadFigure(row.leads),
+                  visitFigure(row.visits),
+                  visitFigure(row.unregistered),
+                  visitFigure(row.confirmed),
+                  visitFigure(row.noWell),
+                  row.interval,
+                  percent(row.rate),
+                ]}
+              />
+            ))}
+            <HitRow
+              total
+              name="All"
+              cells={[
+                leadFigure(totalLeads),
+                visitFigure(totalVisits),
+                visitFigure(totalUnregistered),
+                visitFigure(totalConfirmed),
+                visitFigure(totalVisits - totalUnregistered - totalConfirmed),
+                "—",
+                percent(totalRate),
+              ]}
+            />
+          </tbody>
+        </table>
 
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className={`${TABLE_GRID} border-t border-line py-[11px] text-[12px]`}
-            >
-              <span className="font-medium text-ink">{row.label}</span>
-              <span className="text-ink">{row.leads}</span>
-              <span className="text-ink">{row.visits}</span>
-              <span className="text-ink">{row.unregistered}</span>
-              <span className="text-ink">{row.confirmed}</span>
-              <span className="text-ink">{row.noWell}</span>
-              <span className="text-ink-3">{row.interval}</span>
-              <span
-                className={
-                  row.rate == null ? "font-medium text-ink-3" : "font-medium text-blue-700"
-                }
-              >
-                {percent(row.rate)}
-              </span>
-            </div>
-          ))}
-
-          <div
-            className={`${TABLE_GRID} border-t border-line bg-bg py-[11px] text-[12px] font-medium`}
-          >
-            <span className="text-ink">All</span>
-            <span className="text-ink">{totalLeads}</span>
-            <span className="text-ink">{totalVisits}</span>
-            <span className="text-ink">{totalUnregistered}</span>
-            <span className="text-ink">{totalConfirmed}</span>
-            <span className="text-ink">{totalVisits - totalUnregistered - totalConfirmed}</span>
-            <span className="text-ink-3">—</span>
-            <span className={totalRate == null ? "text-ink-3" : "text-blue-700"}>
-              {percent(totalRate)}
-            </span>
-          </div>
-
-          <div className="border-t border-line px-5 py-4">
-            <p className="text-[12px] font-medium leading-4 text-ink">Visits so far</p>
-            <div className="mt-3 space-y-2">
+        <div className="grid gap-x-10 gap-y-6 border-t border-line px-4 py-5 md:px-5 lg:grid-cols-2">
+          <div>
+            <h3 className="text-[16px] font-semibold leading-6 text-ink">Visits so far</h3>
+            <div className="mt-2 space-y-2">
               {rows.map((row) => {
-                const unregisteredShare =
-                  row.visits > 0 ? Math.min(100, (row.unregistered / row.visits) * 100) : 0;
+                const share = (count: number) => `${(100 * count) / Math.max(row.leads, row.visits, 1)}%`;
                 return (
-                  <div key={row.label} className="flex items-center gap-3">
-                    <span className="w-[62px] text-[11px] leading-4 text-ink-2">{row.label}</span>
-                    <div className="flex h-4 flex-1 gap-[2px] overflow-hidden rounded-[2px]">
-                      {row.visits === 0 ? (
-                        <div className="h-full flex-1 bg-subtle" />
-                      ) : (
-                        <>
-                          <div
-                            className="h-full bg-amber-500"
-                            style={{ width: `${unregisteredShare}%` }}
-                          />
-                          <div className="h-full flex-1 bg-blue-700" />
-                        </>
-                      )}
+                  <div key={row.label} className="flex items-center gap-3 text-[14px] leading-5 text-ink-2">
+                    <span className="w-16 shrink-0">{row.label}</span>
+                    <div className="flex h-4 flex-1 overflow-hidden rounded-sm bg-subtle">
+                      <div className="bg-gap" style={{ width: share(row.unregistered) }} />
+                      <div className="bg-navy-800" style={{ width: share(row.confirmed) }} />
+                      <div className="bg-line-strong" style={{ width: share(row.noWell) }} />
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[10px] text-ink-3">
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-5 text-ink-2">
               {VISIT_LEGEND.map((item) => (
-                <span key={item.label} className="inline-flex items-center gap-1.5">
-                  <span
-                    className="size-2 rounded-[2px]"
-                    style={{ backgroundColor: item.colour }}
-                  />
+                <li key={item.label} className="flex items-center gap-1.5">
+                  <span className={cn("size-3.5 shrink-0 rounded-sm", item.colour)} />
                   {item.label}
-                </span>
+                </li>
               ))}
-            </div>
-
-            {isInspector && hitRateState.error && (
-              <div className="mt-3">
-                <ErrorBlock message={hitRateState.error} retry={hitRateState.reload} />
-              </div>
-            )}
-
-            <InfoNote tone="gray" className="mt-3">
+            </ul>
+            <p className="mt-3 text-[14px] leading-5 text-ink-3">
               Visits start with the first field feedback. Until then every segment is “not
               visited” and the hit rate stays a dash.
-            </InfoNote>
+            </p>
           </div>
-        </Card>
 
-          <Card>
-            <div className="flex items-center gap-2">
-              <Info size={15} className="text-blue-700" />
-              <p className="text-[12px] font-medium text-ink">How to read a hit rate</p>
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-3">
-              <div className="rounded-lg bg-bg px-3 py-2.5">
-                <p className="font-mono text-[9px] uppercase tracking-[0.5px] text-ink-3">
-                  Hit rate
-                </p>
-                <p className="mt-1 font-mono text-[11px] leading-4 text-blue-700">
-                  unregistered ÷ visited
-                </p>
-                <p className="mt-1 text-[11px] leading-[16px] text-ink-2">
-                  A class with no visit has no rate. It stays a dash, never 0%.
-                </p>
+          <div>
+            <h3 className="text-[16px] font-semibold leading-6 text-ink">How to read a hit rate</h3>
+            <dl className="mt-1 text-[15px] leading-[22px] text-ink-2">
+              <div className="border-b border-line py-2.5">
+                <dt className="font-semibold text-ink">Hit rate: unregistered ÷ visited</dt>
+                <dd>A class with no visit has no rate. It stays a dash, never 0%.</dd>
               </div>
-              <div className="rounded-lg bg-bg px-3 py-2.5">
-                <p className="font-mono text-[9px] uppercase tracking-[0.5px] text-ink-3">
-                  Interval
-                </p>
-                <p className="mt-1 font-mono text-[11px] leading-4 text-ink">90% Wilson</p>
-                <p className="mt-1 text-[11px] leading-[16px] text-ink-2">
-                  Reported per lead class; wide while the sample is small.
-                </p>
+              <div className="py-2.5">
+                <dt className="font-semibold text-ink">Interval: 90% Wilson</dt>
+                <dd>Reported per lead class; wide while the sample is small.</dd>
               </div>
-            </div>
-          </Card>
+            </dl>
+          </div>
         </div>
+      </section>
 
-        <div className="space-y-4">
-          <Card>
-            <div className="flex items-start gap-2">
-              <FlaskConical size={16} className="mt-0.5 shrink-0 text-blue-700" />
-              <h2 className="text-[15px] font-semibold leading-5 text-ink">
-                Retro test where truth exists: Arizona
-              </h2>
-            </div>
-            <div className="mt-2.5 flex items-center gap-1.5">
-              <Badge tone="blue" dot>
-                Pre-registered
+      <div className={cn(PANEL, "mt-5 grid lg:grid-cols-2")}>
+        <ResultNote
+          title="Validation in Semarang"
+          badges={
+            byCode.V5 && (
+              <Badge tone={checkTone(byCode.V5.result)} className="capitalize">
+                V5 {byCode.V5.result}
               </Badge>
-              <Badge tone={toneFor(byCode.V4?.result ?? "waiting")} dot className="capitalize">
-                V4 {byCode.V4?.status === "done" ? byCode.V4.result : (byCode.V4?.status ?? "planned")}
-              </Badge>
+            )
+          }
+        >
+          <p>
+            V5 asks whether leads sit on the official map&apos;s permitted wells (and Lo et al. 2022) more
+            often than size-matched new buildings. V6 is the field hit rate per class.
+          </p>
+          {byCode.V5?.detail && <p>{byCode.V5.detail}</p>}
+          <div className="flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-subtle">
+              <div
+                className="h-full bg-blue-700"
+                style={{ width: `${totalLeads ? Math.min(100, (100 * totalVisits) / totalLeads) : 0}%` }}
+              />
             </div>
-            <p className="mt-3 text-[12px] leading-[18px] text-ink-2">
-              Do new large buildings outside water-provider service areas get a new registered well
-              within 500 m in the same or next two years, more often than built-matched buildings?
-            </p>
-            {byCode.V4?.detail && <p className="mt-2 text-[11px] leading-[16px] text-ink-3">{byCode.V4.detail}</p>}
-            <div className="mt-3">
-              {ARIZONA_ROWS.map((row) => (
-                <div
-                  key={row.label}
-                  className="grid grid-cols-[60px_minmax(0,1fr)] gap-3 border-t border-line py-2 text-[12px] first:border-t-0"
-                >
-                  <span className="font-mono text-[10px] leading-4 text-ink-3">{row.label}</span>
-                  <span className="leading-4 text-ink-2">{row.value}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-start gap-2">
-              <ClipboardCheck size={16} className="mt-0.5 shrink-0 text-blue-700" />
-              <h2 className="text-[15px] font-semibold leading-5 text-ink">
-                Validation in Semarang
-              </h2>
-            </div>
-            <div className="mt-2.5 flex items-center gap-1.5">
-              <Badge tone={toneFor(byCode.V5?.result ?? "waiting")} dot className="capitalize">
-                V5 {byCode.V5?.result ?? "waiting"}
-              </Badge>
-            </div>
-            <p className="mt-2 text-[12px] leading-[18px] text-ink-2">
-              V5 asks whether leads sit on the official map&apos;s permitted wells (and Lo et al. 2022) more
-              often than size-matched new buildings. V6 is the field hit rate per class.
-            </p>
-            {byCode.V5?.detail && <p className="mt-2 text-[11px] leading-[16px] text-ink-3">{byCode.V5.detail}</p>}
-            <div className="mt-4 flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-subtle">
-                <div
-                  className="h-full rounded-full bg-blue-700"
-                  style={{ width: `${totalLeads ? Math.min(100, (100 * totalVisits) / totalLeads) : 0}%` }}
-                />
-              </div>
-              <span className="whitespace-nowrap font-mono text-[10px] text-ink-3">
-                {isInspector ? `${totalVisits} visits for ${totalLeads} leads` : `${totalLeads} leads`}
-              </span>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-4"
-              icon={<FileSearch size={14} />}
-              title="Registry requests go through PPID outside this app; this build does not send them."
-            >
+            <span className="text-[14px] leading-5">
+              {isInspector
+                ? `${visitFigure(totalVisits)} visits for ${leadFigure(totalLeads)} leads`
+                : `${leadFigure(totalLeads)} leads`}
+            </span>
+          </div>
+          <div>
+            <Button size="md" icon={<FileSearch size={18} />} disabled aria-describedby="ppid-reason">
               Request registry via PPID
             </Button>
-          </Card>
-
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
-            <p className="text-[13px] font-semibold leading-[18px] text-ink">What is not a lead</p>
-            <div className="mt-3 space-y-2.5">
-              <div className="flex gap-2">
-                <Info size={14} className="mt-0.5 shrink-0 text-blue-700" />
-                <p className="text-[11px] leading-[17px] text-ink-2">
-                  Sites already self-supplied before 2022 are not new. Groundwater accounts
-                  already cover them as declared volume.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Info size={14} className="mt-0.5 shrink-0 text-blue-700" />
-                <p className="text-[11px] leading-[17px] text-ink-2">
-                  The PDAM network map is not public. Until PDAM shares coverage per village,
-                  filter 4 uses piped coverage per district (BPS 2024, Demak open-data portal 2025).
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <Card padded={false} className="mt-5 overflow-hidden">
-        <div className="flex items-start justify-between gap-4 px-5 py-4">
-          <div>
-            <h2 className="text-[18px] font-semibold leading-6 text-ink">
-              Validation checks V1–V8
-            </h2>
-            <p className="mt-1 text-[12px] leading-[17px] text-ink-3">
-              The pre-registered checks that decide whether the method holds. Pass marks are fixed
-              before the test runs.
+            <p id="ppid-reason" className="mt-1.5 text-[14px] leading-5 text-ink-3">
+              Registry requests go through PPID outside this app; this build does not send them.
             </p>
           </div>
-          <Link
-            href="/methods"
-            className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-blue-700"
-          >
-            Full methods <ArrowRight size={13} />
-          </Link>
-        </div>
+        </ResultNote>
 
-        <div className="grid grid-cols-[44px_180px_48px_minmax(0,1fr)_84px_84px] items-center gap-3 border-y border-line bg-bg px-5 py-2 font-mono text-[9px] uppercase tracking-[0.5px] text-ink-3">
-          <span>Code</span>
-          <span>Check</span>
-          <span>Mod</span>
-          <span>Pass mark</span>
-          <span>Status</span>
-          <span>Result</span>
+        <ResultNote
+          title="Retro test where truth exists: Arizona"
+          badges={
+            <>
+              <Badge tone="blue">Pre-registered</Badge>
+              {byCode.V4 && (
+                <Badge tone={checkTone(byCode.V4.result)} className="capitalize">
+                  V4 {byCode.V4.status === "done" ? byCode.V4.result : byCode.V4.status}
+                </Badge>
+              )}
+            </>
+          }
+        >
+          <p>
+            Do new large buildings outside water-provider service areas get a new registered well
+            within 500 m in the same or next two years, more often than built-matched buildings?
+          </p>
+          {byCode.V4?.detail && <p>{byCode.V4.detail}</p>}
+          <dl>
+            {ARIZONA_ROWS.map((row) => (
+              <div key={row.label} className="grid grid-cols-[60px_minmax(0,1fr)] gap-3 border-t border-line py-2">
+                <dt className="font-semibold text-ink">{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </ResultNote>
+      </div>
+
+      <section className="mt-8">
+        <h2 className="text-[20px] font-semibold leading-6 text-ink">What is not a lead</h2>
+        <div className="mt-2 grid gap-x-10 gap-y-3 text-[15px] leading-[22px] text-ink-2 md:grid-cols-2">
+          <p>
+            Sites already self-supplied before 2022 are not new. Groundwater accounts
+            already cover them as declared volume.
+          </p>
+          <p>
+            The PDAM network map is not public. Until PDAM shares coverage per village,
+            filter 4 uses piped coverage per district (BPS 2024, Demak open-data portal 2025).
+          </p>
+        </div>
+      </section>
+
+      <section className={cn(PANEL, "mt-8")}>
+        <div className="px-4 pb-4 pt-5 md:px-5">
+          <SectionTitle
+            right={
+              <Link href="/methods" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline md:min-h-0">
+                Full methods <ArrowRight size={17} />
+              </Link>
+            }
+          >
+            Validation checks V1–V8
+          </SectionTitle>
+          <p className="mt-1.5 max-w-[75ch] text-[15px] leading-[22px] text-ink-2">
+            The pre-registered checks that decide whether the method holds. Pass marks are fixed
+            before the test runs.
+          </p>
         </div>
 
         {validationState.loading && !checks.length && (
-          <p className="px-5 py-8 text-[12px] text-ink-3">Loading validation checks…</p>
+          <div className="px-4 pb-5 md:px-5">
+            <LoadingBlock label="Loading validation checks…" />
+          </div>
         )}
 
         {validationState.error && (
-          <div className="px-5 py-4">
+          <div className="px-4 pb-5 md:px-5">
             <ErrorBlock message={validationState.error} retry={validationState.reload} />
           </div>
         )}
 
-        {checks.map((check) => (
-          <div
-            key={check.code}
-            className="grid grid-cols-[44px_180px_48px_minmax(0,1fr)_84px_84px] items-start gap-3 border-t border-line px-5 py-[11px] first:border-t-0"
-          >
-            <CodeTag>{check.code}</CodeTag>
-            <p className="text-[12px] font-medium leading-4 text-ink">{check.name}</p>
-            <CodeTag>{check.module}</CodeTag>
-            <p className="text-[11px] leading-[16px] text-ink-2">
-              {check.pass_mark}
-              {check.detail && <span className="mt-1 block text-ink">{check.detail}</span>}
-            </p>
-            <Badge tone={toneFor(check.status)} dot className="capitalize">
-              {check.status}
-            </Badge>
-            <Badge tone={toneFor(check.result)} dot className="capitalize">
-              {check.result}
-            </Badge>
-          </div>
-        ))}
+        {checks.length > 0 && (
+          <table className="w-full text-[15px] leading-[22px] max-md:block">
+            <thead className="max-md:sr-only">
+              <tr className="border-t border-line text-left text-[14px] leading-5 text-ink-3 [&>th]:py-2.5 [&>th]:pr-4 [&>th]:font-semibold">
+                <th scope="col" className="pl-5">Code</th>
+                <th scope="col">Check</th>
+                <th scope="col">Module</th>
+                <th scope="col">Pass mark</th>
+                <th scope="col">Status</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody className="max-md:block">
+              {checks.map((check) => (
+                <tr
+                  key={check.code}
+                  className="border-t border-line align-top max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4 md:[&>*]:py-3 md:[&>*]:pr-4 md:[&>:last-child]:pr-5"
+                >
+                  <td className="md:pl-5">
+                    <CodeTag>{check.code}</CodeTag>
+                  </td>
+                  <th scope="row" className="text-left font-semibold text-ink max-md:text-[16px] md:w-[170px]">
+                    {check.name}
+                  </th>
+                  <td>
+                    <CodeTag>
+                      <span className="mr-1 md:hidden">Module</span>
+                      {check.module}
+                    </CodeTag>
+                  </td>
+                  <td className="text-ink-2 max-md:order-last max-md:col-span-3">
+                    <span className="md:hidden">Pass mark: </span>
+                    {check.pass_mark}
+                    {check.detail && <span className="mt-1.5 block text-ink">{check.detail}</span>}
+                  </td>
+                  {[check.status, check.result].map((value, index) => (
+                    <td key={index} className="max-md:flex max-md:items-center max-md:gap-1.5 max-md:nth-last-2:col-span-2">
+                      <span className="text-[14px] text-ink-3 md:hidden">{index ? "Result" : "Status"}</span>
+                      <Badge tone={checkTone(value)} className="capitalize">
+                        {value}
+                      </Badge>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
         {!validationState.loading && !validationState.error && checks.length === 0 && (
-          <p className="px-5 py-8 text-[12px] text-ink-3">
+          <p className="border-t border-line px-4 py-8 text-[15px] text-ink-3 md:px-5">
             The backend returned no validation checks.
           </p>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

@@ -2,27 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Droplets,
-  FlaskConical,
-  RotateCcw,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, RotateCcw, X } from "lucide-react";
 import type { PipePriority } from "@/lib/api";
 import { api } from "@/lib/api";
 import { mm3, num } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { MapWorkspace } from "@/components/neraca/map-workspace";
+import { PipesNav } from "@/components/neraca/pipes-nav";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import {
   Badge,
-  Button,
   EmptyState,
   ErrorBlock,
+  InfoNote,
   LabelBadge,
   LoadingBlock,
+  RangeBar,
   cn,
 } from "@/components/neraca/ui";
 
@@ -91,28 +87,28 @@ function BlockDetail({ item, rank, of }: { item: PipePriority; rank: number; of:
     cell.demand_low_m3_yr != null && cell.demand_high_m3_yr != null
       ? ` (${mm3(cell.demand_low_m3_yr, 1)}–${mm3(cell.demand_high_m3_yr, 1)})`
       : "";
+  const rows = [
+    ["Score", num(item.score, 2)],
+    ["Groundwater demand", `${mm3(cell.demand_m3_yr, 1)}${range} Mm³/yr`],
+    ["Soft clay", `${num(cell.clay_m)} m mean thickness`],
+    ["Sinking", cell.sinking_mm_yr == null ? "no radar median" : `${num(cell.sinking_mm_yr)} mm/yr`],
+    ["New SPAM supply", cell.supply_m3_yr > 0 ? `${mm3(cell.supply_m3_yr, 1)} Mm³/yr` : "none"],
+  ];
   return (
-    <div className="space-y-1">
-      <p className="text-[12.5px] font-semibold leading-4 text-ink">{cell.districts.join(", ") || cell.id}</p>
-      <p className="font-mono text-[10px] text-ink-3">
+    <div>
+      <p className="text-[16px] font-semibold leading-[21px] text-ink">{cell.districts.join(", ") || cell.id}</p>
+      <p className="mt-0.5 text-[13px] leading-[18px] text-ink-3">
         Block {rank} of {of} · {cell.id}
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 pt-1 text-[11.5px] leading-4">
-        <dt className="text-ink-3">Score</dt>
-        <dd className="font-mono text-ink">{num(item.score, 2)}</dd>
-        <dt className="text-ink-3">Groundwater demand</dt>
-        <dd className="text-ink">
-          {mm3(cell.demand_m3_yr, 1)}
-          {range}
-        </dd>
-        <dt className="text-ink-3">Soft clay</dt>
-        <dd className="text-ink">{num(cell.clay_m)} m mean thickness</dd>
-        <dt className="text-ink-3">Sinking</dt>
-        <dd className="text-ink">{cell.sinking_mm_yr == null ? "no radar median" : `${num(cell.sinking_mm_yr)} mm/yr`}</dd>
-        <dt className="text-ink-3">New SPAM supply</dt>
-        <dd className="text-ink">{cell.supply_m3_yr > 0 ? mm3(cell.supply_m3_yr, 1) : "none"}</dd>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[14px] leading-5">
+        {rows.map(([term, value]) => (
+          <div key={term} className="contents">
+            <dt className="text-ink-3">{term}</dt>
+            <dd className="font-medium text-ink">{value}</dd>
+          </div>
+        ))}
       </dl>
-      <p className="pt-1 text-[10.5px] leading-[14px] text-ink-3">
+      <p className="mt-2 text-[13px] leading-[18px] text-ink-3">
         Factor values 0–1 across the blocks: demand {num(item.demand_share, 2)}, clay {num(item.damage_share, 2)},
         not yet on supply {num(item.supply_share, 2)}.
       </p>
@@ -121,15 +117,8 @@ function BlockDetail({ item, rank, of }: { item: PipePriority; rank: number; of:
 }
 
 function LayerBadge({ tone }: { tone: "lead" | "validated" | "measured" }) {
-  if (tone === "lead") {
-    return (
-      <Badge tone="amber" dot>
-        Lead
-      </Badge>
-    );
-  }
-  if (tone === "validated") return <LabelBadge label="TESTED" dot={false} />;
-  return <LabelBadge label="MEASURED" dot={false} />;
+  if (tone === "lead") return <Badge tone="amber">Lead</Badge>;
+  return <LabelBadge label={tone === "validated" ? "TESTED" : "MEASURED"} />;
 }
 
 export default function PipesPage() {
@@ -163,7 +152,9 @@ export default function PipesPage() {
   const rankOf = useMemo(() => new Map(items.map((item, index) => [item.cell.id, index])), [items]);
   const selectedIndex = selected == null ? undefined : rankOf.get(selected);
   useEffect(() => {
-    if (selected) document.getElementById(`block-${selected}`)?.scrollIntoView({ block: "nearest" });
+    // beside the map the list follows the selection; on phones that would scroll the map away
+    if (selected && window.matchMedia("(width >= 48rem)").matches)
+      document.getElementById(`block-${selected}`)?.scrollIntoView({ block: "nearest" });
   }, [selected]);
   const shown = LAYER_VALUE[layer === "demand16" ? "demand4" : layer];
   const values = items.map(shown.get);
@@ -201,28 +192,32 @@ export default function PipesPage() {
             paint: {
               "line-color": [
                 "case",
-                ["any", ["get", "selected"], ["boolean", ["feature-state", "hover"], false]],
-                "#0f172a",
+                ["boolean", ["feature-state", "hover"], false],
+                "#0f1c33",
                 ["get", "served"],
-                "#b45309",
+                "#8c6b00",
                 "#ffffff",
               ] as never,
               "line-width": [
                 "case",
-                ["get", "selected"],
-                3,
                 ["boolean", ["feature-state", "hover"], false],
                 2.5,
                 ["get", "served"],
-                2,
+                2.5,
                 1,
               ] as never,
               "line-dasharray": [2, 1],
             },
           },
+          {
+            id: "blocks-selected",
+            type: "line",
+            filter: ["get", "selected"],
+            paint: { "line-color": "#0f1c33", "line-width": 3.5 },
+          },
         ],
       },
-    ],
+    ] as OverlayLayer[],
     [items, shown, low, high, selected],
   );
   const spam = spamState.data;
@@ -248,311 +243,265 @@ export default function PipesPage() {
     });
   };
 
-  return (
-    <div className="grid h-[calc(100vh-56px)] grid-cols-[320px_minmax(0,1fr)_400px] overflow-hidden">
-      <aside className="flex min-h-0 flex-col gap-[18px] overflow-y-auto border-r border-line bg-surface px-5 pb-4 pt-5">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[18px] font-semibold leading-6 text-ink">
-            Pipes instead of pumps
-          </h1>
-          <p className="text-[13px] leading-[19px] text-ink-2">
-            Where piped surface water would replace the most groundwater, weighted by
-            how much damage sinking does there.
-          </p>
-          <p className="flex items-start gap-2 text-[11.5px] leading-4 text-ink-3">
-            <LabelBadge label="SCENARIO" dot={false} />
-            <span>A planning priority from your weights, not a prediction: ranking inside a city failed validation (file 12).</span>
-          </p>
-        </div>
+  const closeDetail = () => {
+    document.getElementById(`block-${selected}`)?.focus({ preventScroll: true });
+    setSelected(null);
+  };
+  // a tap also fires mousemove: without a pointer that hovers, the tooltip would cover the map next to the pinned card
+  const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
+  const layerLabel = LAYERS.find((item) => item.key === layer)?.label;
 
-        <div className="flex flex-col gap-1">
-          <p className="text-[12px] font-medium leading-4 text-ink-2">Map shows</p>
-          {LAYERS.map((item) => {
-            const active = layer === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => setLayer(item.key)}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left",
-                  active ? "bg-blue-50" : "hover:bg-bg",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border",
-                    active ? "border-blue-700" : "border-line-strong",
-                  )}
-                >
-                  {active && <span className="size-1.5 rounded-full bg-blue-700" />}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex flex-wrap items-center gap-1">
-                    <span className="text-[12.5px] font-medium leading-[18px] text-ink">
-                      {item.label}
-                    </span>
-                    {item.badge && <LayerBadge tone={item.badge} />}
-                  </span>
-                  <span className="text-[12px] leading-4 text-ink-3">{item.sub}</span>
-                </span>
-              </button>
-            );
-          })}
-          <p className="px-2.5 pt-1 text-[11px] leading-[15px] text-ink-3">
-            Each layer colours the same 22 blocks. The 16 km validated split exists for one cell
-            only (west and central Semarang), so it is quoted, not mapped.
-          </p>
-        </div>
-
-        <div className="rounded-lg bg-bg p-4">
-          <div className="flex items-center gap-1.5">
-            <SlidersHorizontal size={14} className="text-ink-2" />
-            <p className="text-[12px] font-medium leading-4 text-ink">Weights</p>
-          </div>
-          <div className="mt-3 flex flex-col gap-3.5">
-            {WEIGHT_KEYS.map((key) => (
-              <div key={key}>
-                <div className="flex items-center justify-between gap-3">
-                  <label
-                    htmlFor={`weight-${key}`}
-                    className="text-[12px] leading-4 text-ink-2"
-                  >
-                    {WEIGHT_LABELS[key]}
-                  </label>
-                  <span className="font-mono text-[11px] leading-4 text-ink">
-                    {weights[key]}%
-                  </span>
-                </div>
-                <input
-                  id={`weight-${key}`}
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={weights[key]}
-                  onChange={(event) => setWeight(key, Number(event.target.value))}
-                  className="mt-1.5 h-1.5 w-full cursor-pointer accent-blue-700"
-                />
+  const controls = (
+    <>
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Weights</legend>
+        <div className="mt-2">
+          {WEIGHT_KEYS.map((key) => (
+            <div key={key} className="pb-1">
+              <div className="flex items-baseline justify-between gap-3 text-[15px] leading-5">
+                <label htmlFor={`weight-${key}`} className="text-ink-2">
+                  {WEIGHT_LABELS[key]}
+                </label>
+                <span className="font-semibold text-ink">{weights[key]}%</span>
               </div>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-[11px] leading-4 text-ink-3">
-              Weights sum to {total}%.
-            </p>
-            <button
-              onClick={() => setWeights({ ...DEFAULT_WEIGHTS })}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700"
-            >
-              <RotateCcw size={11} /> Reset
-            </button>
-          </div>
-          {priorityState.loading && priority ? (
-            <p className="mt-2 text-[11px] leading-4 text-ink-3">Re-ranking…</p>
-          ) : null}
-          {priorityState.error ? (
-            <div className="mt-3">
-              <ErrorBlock message={priorityState.error} retry={priorityState.reload} />
+              <input
+                id={`weight-${key}`}
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={weights[key]}
+                aria-valuetext={`${weights[key]}%`}
+                onChange={(event) => setWeight(key, Number(event.target.value))}
+                className="slider block h-11 w-full -outline-offset-2 xl:h-8"
+              />
             </div>
-          ) : null}
+          ))}
         </div>
-
-        <div className="rounded-lg bg-bg p-3.5">
-          <div className="flex items-center gap-1.5">
-            <span className="flex size-5 items-center justify-center rounded-full bg-amber-100 text-amber-800">
-              <Droplets size={12} />
-            </span>
-            <p className="text-[12.5px] font-semibold leading-[18px] text-ink">
-              {spam?.name ?? "West Semarang SPAM"}
-            </p>
-          </div>
-          <p className="mt-1.5 text-[12px] leading-4 text-ink-2">
-            Since Jan 2024 ·{" "}
-            {spam?.uptake_lps_2024_01 == null ? "605 L/s" : `${num(spam.uptake_lps_2024_01)} L/s`}
-            {" · "}
-            {spam?.connections_actual_2024_09 == null
-              ? "47,261 connections by Sep 2024"
-              : `${num(spam.connections_actual_2024_09)} connections by Sep 2024`}
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[14px] leading-5 text-ink-3" role="status">
+            {priorityState.loading && priority ? "Re-ranking…" : `Weights sum to ${total}%.`}
           </p>
-          <p className="mt-1.5 text-[11px] leading-[15px] text-ink-3">
-            Its supply is spread over West Semarang, Tugu and Ngaliyan by area (dashed amber blocks), because
-            the service map is not public.
-          </p>
-          <p className="mt-2 border-t border-line pt-2 text-[11px] leading-[15px] text-ink-2">
-            Validated 16 km cell (west and central Semarang):{" "}
-            <span className="font-medium text-ink">27.9 / 43.8 / 54.7 Mm³</span> (P10/P50/P90)
-          </p>
+          <button
+            type="button"
+            onClick={() => setWeights({ ...DEFAULT_WEIGHTS })}
+            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-blue-700 hover:underline xl:min-h-8"
+          >
+            <RotateCcw size={16} /> Reset
+          </button>
         </div>
+        {priorityState.error && <ErrorBlock message={priorityState.error} retry={priorityState.reload} />}
+      </fieldset>
 
-        <div className="flex-1" />
-
-        <p className="text-[11px] leading-[15px] text-ink-3">
-          22 blocks of 4 km, the grid of the demand model. Demand: AquiFair demand model (4 km Lead, 16 km
-          Validated). Clay: soft-clay thickness layer. Supply: West Semarang SPAM service districts.
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Map shows</legend>
+        <div className="mt-1">
+          {LAYERS.map((item) => (
+            <label key={item.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2 xl:py-1.5">
+              <input
+                type="radio"
+                name="map-layer"
+                checked={layer === item.key}
+                onChange={() => setLayer(item.key)}
+                className="mt-0.5 size-[18px] shrink-0 accent-blue-700"
+              />
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-medium leading-[22px] text-ink">
+                  {item.label}
+                  {item.badge && <LayerBadge tone={item.badge} />}
+                </span>
+                <span className="block text-[14px] leading-5 text-ink-3">{item.sub}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-[14px] leading-5 text-ink-3">
+          Each layer colours the same 22 blocks. The 16 km validated split exists for one cell
+          only (west and central Semarang), so it is quoted, not mapped.
         </p>
-      </aside>
+      </fieldset>
 
-      <section className="relative min-h-0 overflow-hidden bg-sea">
+      <div className="border-t border-line pt-4 text-[14px] leading-5">
+        <h2 className="text-[15px] font-semibold text-ink">{spam?.name ?? "West Semarang SPAM"}</h2>
+        <p className="mt-1 text-ink-2">
+          Since Jan 2024 ·{" "}
+          {spam?.uptake_lps_2024_01 == null ? "605 L/s" : `${num(spam.uptake_lps_2024_01)} L/s`}
+          {" · "}
+          {spam?.connections_actual_2024_09 == null
+            ? "47,261 connections by Sep 2024"
+            : `${num(spam.connections_actual_2024_09)} connections by Sep 2024`}
+        </p>
+        <p className="mt-2 text-ink-3">
+          Its supply is spread over West Semarang, Tugu and Ngaliyan by area (dashed amber blocks), because
+          the service map is not public.
+        </p>
+        <p className="mt-2 text-ink-2">
+          Validated 16 km cell (west and central Semarang):{" "}
+          <span className="font-semibold text-ink">27.9 / 43.8 / 54.7 Mm³</span> (P10/P50/P90)
+        </p>
+      </div>
+
+      <p className="mt-auto text-[13px] leading-[18px] text-ink-3">
+        22 blocks of 4 km, the grid of the demand model. Demand: AquiFair demand model (4 km Lead, 16 km
+        Validated). Clay: soft-clay thickness layer. Supply: West Semarang SPAM service districts.
+      </p>
+    </>
+  );
+
+  const notice = unavailableReason ? (
+    <InfoNote tone="amber" icon={<AlertTriangle size={18} />} className="md:shadow-pop">
+      <p className="font-semibold">Priority cells are not published</p>
+      <p className="mt-0.5">{unavailableReason}</p>
+    </InfoNote>
+  ) : selectedIndex != null ? (
+    // phones: pinned above the tab bar, so it is in view from the map and from the list
+    <section
+      aria-label="Selected block"
+      className="relative bg-surface p-4 pr-14 shadow-pop max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--tabs-h)] max-md:z-20 max-md:max-h-[50dvh] max-md:overflow-y-auto max-md:border-t max-md:border-line md:rounded-lg"
+    >
+      <button
+        type="button"
+        aria-label="Close block detail"
+        onClick={closeDetail}
+        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-md text-ink-2 hover:bg-bg"
+      >
+        <X size={20} />
+      </button>
+      <BlockDetail item={items[selectedIndex]} rank={selectedIndex + 1} of={items.length} />
+    </section>
+  ) : null;
+
+  const legend = (
+    <div className="md:rounded-lg md:bg-surface md:p-3.5 md:shadow-pop">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[15px] font-semibold leading-5 text-ink">
+          {layerLabel}
+          {layer === "demand16" ? " (not per block; shown: 4 km demand)" : ""}
+        </p>
+        {layer === "priority" && <LabelBadge label="SCENARIO" />}
+      </div>
+      <div className="mt-2 flex border border-line-strong">
+        {BLUE_RAMP.map((colour) => (
+          <div key={colour} className="h-3 flex-1" style={{ backgroundColor: colour }} />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[14px] leading-5 text-ink-2">
+        <span>{items.length ? num(low, shown.digits) : "—"}</span>
+        <span className="text-ink-3">{shown.unit}</span>
+        <span>{items.length ? num(high, shown.digits) : "—"}</span>
+      </div>
+      <p className="mt-2 flex items-center gap-2 text-[14px] leading-5 text-ink-2">
+        <span className="size-3.5 shrink-0 border-2 border-dashed border-amber-600" />
+        Served by new SPAM
+      </p>
+      <p className="mt-1 text-[14px] leading-5 text-ink-3">
+        <span className="pointer-coarse:hidden">Hover a block for its numbers; click to pin them.</span>
+        <span className="hidden pointer-coarse:inline">Tap a block for its numbers.</span>
+      </p>
+    </div>
+  );
+
+  return (
+    <MapWorkspace
+      title="Pipes instead of pumps"
+      intro="Where piped surface water would replace the most groundwater, weighted by how much damage sinking does there."
+      nav={<PipesNav />}
+      controlsLabel="Weights and layers"
+      controls={controls}
+      map={
         <OverlayMap
           overlays={overlays}
           bounds={BOUNDS}
           clickableLayers={["blocks-fill"]}
           onFeatureClick={(_, feature) => setSelected(String(feature.properties?.id))}
-          hoverLayers={["blocks-fill"]}
+          hoverLayers={canHover ? ["blocks-fill"] : []}
           tooltip={(_, feature) => {
             const index = rankOf.get(String(feature.properties?.id));
-            return index == null ? null : <BlockDetail item={items[index]} rank={index + 1} of={items.length} />;
+            return index == null || index === selectedIndex ? null : (
+              <BlockDetail item={items[index]} rank={index + 1} of={items.length} />
+            );
           }}
         />
-
-        {selectedIndex != null && (
-          <div className="absolute right-14 top-4 z-20 w-[300px] rounded-xl bg-surface p-3.5 shadow-pop">
-            <button
-              type="button"
-              aria-label="Close block detail"
-              onClick={() => setSelected(null)}
-              className="absolute right-2.5 top-2.5 rounded p-1 text-ink-3 hover:bg-bg hover:text-ink"
-            >
-              <X size={14} />
-            </button>
-            <BlockDetail item={items[selectedIndex]} rank={selectedIndex + 1} of={items.length} />
-          </div>
-        )}
-
-        {unavailableReason && (
-          <div className="absolute left-4 top-4 flex w-[490px] items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/95 px-3 py-2.5 shadow-card">
-            <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-800" />
-            <div>
-              <p className="text-[12px] font-semibold leading-4 text-amber-800">
-                Priority cells are not published
-              </p>
-              <p className="mt-1 text-[11px] leading-[16px] text-amber-800">
-                {unavailableReason}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="absolute bottom-4 left-4 w-[330px] rounded-lg bg-surface p-3 shadow-card">
-          <p className="text-[12px] font-medium leading-4 text-ink">
-            {LAYERS.find((item) => item.key === layer)?.label}
-            {layer === "demand16" ? " (not per block; shown: 4 km demand)" : ""}
-          </p>
-          <div className="mt-2 flex gap-0.5 overflow-hidden rounded-sm">
-            {BLUE_RAMP.map((colour) => (
-              <div
-                key={colour}
-                className="h-2.5 flex-1"
-                style={{ backgroundColor: colour }}
-              />
-            ))}
-          </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] leading-3 text-ink-3">
-            <span>{items.length ? num(low, shown.digits) : "—"}</span>
-            <span>{shown.unit}</span>
-            <span>{items.length ? num(high, shown.digits) : "—"}</span>
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10.5px] text-ink-2">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-[2px] border border-dashed border-amber-600 bg-amber-100" />
-              Served by new SPAM
-            </span>
-          </div>
-          <p className="mt-2 text-[10px] leading-[14px] text-ink-3">Hover a block for its numbers; click to pin them.</p>
+      }
+      notice={notice}
+      legend={legend}
+    >
+      <div className="border-b border-line px-4 pb-2 pt-5 md:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[20px] font-semibold leading-6 text-ink">Where pipes come first</h2>
+          <LabelBadge label="SCENARIO" />
         </div>
-      </section>
+        <p className="mt-1 text-[15px] leading-5 text-ink-2">
+          4 km blocks ranked by your weights. The score is a planning priority.
+        </p>
+        <p className="mt-1 text-[14px] leading-5 text-ink-3">
+          A planning priority from your weights, not a prediction: ranking inside a city failed validation (file 12).
+        </p>
+        <p aria-hidden className="mt-3 flex justify-between text-[14px] font-semibold leading-5 text-ink-3">
+          <span>Block</span>
+          <span>Score</span>
+        </p>
+      </div>
 
-      <aside className="flex min-h-0 flex-col overflow-hidden border-l border-line bg-surface">
-        <div className="border-b border-line px-5 pb-3 pt-5">
-          <h2 className="text-[18px] font-semibold leading-6 text-ink">
-            Where pipes come first
-          </h2>
-          <p className="mt-1 text-[12px] leading-4 text-ink-3">
-            4 km blocks ranked by your weights. The score is a planning priority.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-[18px_minmax(0,1fr)_58px_46px_58px] items-center gap-2 bg-bg px-5 py-2 font-mono text-[9.5px] tracking-[0.4px] text-ink-3">
-          <span>#</span>
-          <span>BLOCK</span>
-          <span className="text-right">DEMAND</span>
-          <span className="text-right">CLAY</span>
-          <span className="text-right">SCORE</span>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-          {priorityState.loading && !priority ? (
+      <div className="min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
+        {priorityState.loading && !priority ? (
+          <div className="py-4">
             <LoadingBlock label="Ranking cells…" />
-          ) : priorityState.error ? (
+          </div>
+        ) : priorityState.error ? (
+          <div className="py-4">
             <ErrorBlock message={priorityState.error} retry={priorityState.reload} />
-          ) : items.length > 0 ? (
-            <div>
-              {items.map((item, index) => (
+          </div>
+        ) : items.length > 0 ? (
+          <ol>
+            {items.map((item, index) => (
+              <li key={item.cell.id} className="border-b border-line last:border-b-0">
                 <button
                   type="button"
                   id={`block-${item.cell.id}`}
-                  key={item.cell.id}
                   aria-pressed={item.cell.id === selected}
                   onClick={() => setSelected(item.cell.id === selected ? null : item.cell.id)}
                   className={cn(
-                    "grid w-full grid-cols-[18px_minmax(0,1fr)_58px_46px_58px] items-center gap-2 border-b border-line py-2 text-left",
-                    item.cell.id === selected ? "bg-blue-50" : "hover:bg-bg",
+                    "-mx-2 grid w-[calc(100%+16px)] grid-cols-[24px_minmax(0,1fr)_auto] gap-x-2 rounded-md px-2 py-3 text-left",
+                    item.cell.id === selected ? "bg-blue-100" : "hover:bg-bg",
                   )}
                 >
-                  <span className="font-mono text-[11px] text-ink-3">{index + 1}</span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-medium leading-4 text-ink" title={item.cell.id}>
-                      {item.cell.districts.join(", ") || item.cell.id}
-                    </p>
-                    <div className="mt-1 h-1 overflow-hidden rounded-full bg-subtle">
-                      <div
-                        className="h-full rounded-full bg-blue-700"
-                        style={{ width: `${Math.max(2, item.score * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-right text-[11px] leading-4 text-ink">
-                    {mm3(item.cell.demand_m3_yr, 1)}
-                  </p>
-                  <p className="text-right text-[11px] leading-4 text-ink" title="Mean soft-clay thickness">
-                    {num(item.cell.clay_m)} m
-                  </p>
-                  <p className="text-right font-mono text-[11px] leading-4 text-ink">
+                  <span className="text-[15px] leading-[21px] text-ink-3">{index + 1}</span>
+                  <span className="text-[16px] font-semibold leading-[21px] text-ink">
+                    {item.cell.districts.join(", ") || item.cell.id}
+                  </span>
+                  <span className="text-[16px] font-semibold leading-[21px] text-ink">
+                    <span className="sr-only">score </span>
                     {num(item.score, 2)}
-                  </p>
+                  </span>
+                  <span className="col-span-2 col-start-2 mt-0.5 text-[14px] leading-5 text-ink-2">
+                    demand {mm3(item.cell.demand_m3_yr, 1)} · clay {num(item.cell.clay_m)} m
+                  </span>
+                  <RangeBar low={item.score} high={item.score} ceiling={1} tone="blue" className="col-span-2 col-start-2 mt-1.5" />
                 </button>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="No pipe-priority ranking yet"
-              icon={<AlertTriangle size={20} />}
-            >
-              {unavailableReason ??
-                "The backend returned no ranking cells. Nothing is ranked or invented."}
-              <p className="mt-3 font-mono text-[10px] text-ink-3">
-                requested: {weights.demand}% demand · {weights.damage}% clay ·{" "}
-                {weights.supply}% supply
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <div className="py-4">
+            <EmptyState title="No pipe-priority ranking yet" icon={<AlertTriangle size={24} />}>
+              {unavailableReason ?? "The backend returned no ranking cells. Nothing is ranked or invented."}
+              <p className="mt-3 text-[14px] text-ink-3">
+                requested: {weights.demand}% demand · {weights.damage}% clay · {weights.supply}% supply
               </p>
             </EmptyState>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <p className="max-w-[190px] text-[11px] leading-4 text-ink-3">
-            Demand in Mm³/yr (4 km, not validated at this scale). Clay: mean thickness, m.
-          </p>
-          <Link href="/pipes/spam">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FlaskConical size={14} />}
-            >
-              SPAM test
-            </Button>
-          </Link>
-        </div>
-      </aside>
-    </div>
+      <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-2 md:px-5">
+        <p className="text-[13px] leading-[18px] text-ink-3">
+          Demand in Mm³/yr (4 km, not validated at this scale). Clay: mean thickness, m.
+        </p>
+        <Link href="/pipes/spam" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-blue-700 hover:underline">
+          SPAM test <ArrowRight size={17} />
+        </Link>
+      </div>
+    </MapWorkspace>
   );
 }

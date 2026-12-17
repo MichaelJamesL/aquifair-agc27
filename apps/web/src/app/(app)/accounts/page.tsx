@@ -2,30 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import {
-  ArrowRight,
-  ChevronDown,
-  CircleHelp,
-  Download,
-  Info,
-  MapPin,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, Download } from "lucide-react";
 import type { Account, RegionFeatureCollection, TariffTable } from "@/lib/api";
 import { api } from "@/lib/api";
-import { billionRupiah, mm3, num, percent, rangeMm3, rangeText } from "@/lib/format";
+import { billionRupiah, mm3, num, percent, rangeMm3 } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { MapWorkspace } from "@/components/neraca/map-workspace";
 import { RegionMap } from "@/components/neraca/region-map";
-import {
-  Badge,
-  Button,
-  CodeTag,
-  ErrorBlock,
-  InfoNote,
-  LabelBadge,
-  RangeBar,
-  cn,
-} from "@/components/neraca/ui";
+import { RouteLine } from "@/components/neraca/route-line";
+import { Badge, Button, CodeTag, ErrorBlock, LoadingBlock, RangeBar, cn } from "@/components/neraca/ui";
 
 type Metric = "tax_gap" | "declared" | "estimated" | "share";
 type UseGroup = 2 | 3 | 4;
@@ -43,8 +29,14 @@ const GROUPS: { key: UseGroup; label: string }[] = [
   { key: 2, label: "K2 high" },
 ];
 
-const AMBER_RAMP = ["#fdf0d2", "#f9d48f", "#f2ae52", "#e0812a", "#b5591a"];
-const BLUE_RAMP = ["#eef5fb", "#cfe2f3", "#9cc4e4", "#5d9bcc", "#155a96"];
+// Undeclared tax is orange, declared volume navy, anything estimated blue.
+const ORANGE_RAMP = ["#fdebd9", "#fbcb9b", "#f5a055", "#e0761c", "#a94e08"];
+const NAVY_RAMP = ["#f1f4fa", "#b7c4e0", "#7f92c0", "#475f9b", "#17326e"];
+const BLUE_RAMP = ["#f3f8fe", "#b3cff0", "#78a9e0", "#3c7dcb", "#1450a0"];
+const NO_DATA = "#d6d6d6";
+
+const rampFor = (metric: Metric) =>
+  metric === "tax_gap" ? ORANGE_RAMP : metric === "declared" ? NAVY_RAMP : BLUE_RAMP;
 
 function taxFor(account: Account, group: UseGroup, tariffs: TariffTable[]) {
   const table = tariffs.find((item) => item.wilayah === account.region.wilayah);
@@ -118,6 +110,14 @@ function valueText(account: Account, metric: Metric, group: UseGroup, tariffs: T
   return percent(value);
 }
 
+/** Declared and estimated use of one region as a sentence, for the route line. */
+function routeLabel(account: Account) {
+  return (
+    `${account.region.name}: declared ${mm3(account.declared.value, 2)} Mm³, ` +
+    `estimated use ${rangeMm3(account.estimate, 1)} Mm³${account.estimate_method === "regency_model" ? " (model)" : ""}`
+  );
+}
+
 function exportCsv(accounts: Account[], metric: Metric, group: UseGroup, tariffs: TariffTable[]) {
   const rows = [
     ["region_id", "name", "wilayah", "metric", "value", "low", "high", "label", "estimate_method"],
@@ -173,16 +173,18 @@ export default function AccountsPage() {
     [accounts, metric, group, tariffs],
   );
   const maxValue = Math.max(...values, 1);
+  // the bars and route lines of the list share one scale, so the widest range has to fit
+  const maxHigh = Math.max(...accounts.map((account) => metricRange(account, metric, group, tariffs)?.high ?? 0), 1);
   // legend ticks in the metric's unit: bn Rp, %, or Mm³
   const legendScale = metric === "tax_gap" ? 1e9 : metric === "share" ? 1 : 1e6;
 
   const fills = useMemo(() => {
-    const ramp = metric === "tax_gap" ? AMBER_RAMP : BLUE_RAMP;
+    const ramp = rampFor(metric);
     const result: Record<string, string> = {};
     for (const account of accounts) {
       const value = metricValue(account, metric, group, tariffs);
       if (value == null) {
-        result[account.region.id] = "#e8e5dd";
+        result[account.region.id] = NO_DATA;
         continue;
       }
       const ratio = maxValue > 0 ? value / maxValue : 0;
@@ -217,312 +219,298 @@ export default function AccountsPage() {
   const loading = accountsState.loading && !accounts.length;
   const error = accountsState.error;
 
-  return (
-    <div className="grid h-[calc(100vh-56px)] grid-cols-[320px_minmax(0,1fr)_400px] overflow-hidden">
-      <aside className="flex min-h-0 flex-col gap-[18px] overflow-y-auto border-r border-line bg-surface px-5 pb-4 pt-5">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[18px] font-semibold leading-6 text-ink">Groundwater accounts</h1>
-          <p className="text-[13px] leading-[19px] text-ink-2">
-            Declared abstraction vs estimated use per regency or city, priced with the official
-            groundwater price.
-          </p>
+  const choice = (active: boolean) =>
+    cn(
+      "flex h-11 items-center justify-center rounded-md border px-1 text-[15px] font-medium text-ink transition-colors xl:h-9",
+      active ? "border-blue-700 bg-blue-100" : "border-line-strong bg-surface hover:bg-bg",
+    );
+
+  const ramp = (
+    <div>
+      <p className="text-[15px] font-semibold leading-5 text-ink">
+        {metricLabel(metric)} · {metricUnit(metric)}
+      </p>
+      <div className="mt-2 flex overflow-hidden rounded-sm border border-line-strong">
+        {rampFor(metric).map((colour) => (
+          <div key={colour} className="h-3 flex-1" style={{ backgroundColor: colour }} />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[13px] leading-[18px] text-ink-3">
+        <span>0</span>
+        <span>{num((maxValue * 0.25) / legendScale, 1)}</span>
+        <span>{num((maxValue * 0.5) / legendScale, 1)}</span>
+        <span>{num((maxValue * 0.75) / legendScale, 1)}</span>
+        <span>{num(maxValue / legendScale, 1)}+</span>
+      </div>
+    </div>
+  );
+
+  const controls = (
+    <>
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Year</legend>
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
+          {YEARS.map((item) => (
+            <button key={item} type="button" aria-pressed={item === year} onClick={() => setYear(item)} className={choice(item === year)}>
+              {item}
+            </button>
+          ))}
         </div>
+      </fieldset>
 
-        <div className="flex flex-col gap-2">
-          <p className="text-[12px] font-medium leading-4 text-ink-2">Year</p>
-          <div className="flex rounded-md bg-subtle p-0.5">
-            {YEARS.map((item) => (
-              <button
-                key={item}
-                onClick={() => setYear(item)}
-                className={cn(
-                  "flex h-7 flex-1 items-center justify-center rounded text-[12px]",
-                  item === year ? "bg-surface font-medium text-ink" : "text-ink-2",
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Map shows</legend>
+        <div className="mt-1">
+          {METRICS.map((item) => (
+            <label key={item.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-[15px] leading-5 text-ink">
+              <input
+                type="radio"
+                name="metric"
+                checked={metric === item.key}
+                onChange={() => setMetric(item.key)}
+                className="mt-px size-[18px] shrink-0 accent-blue-700"
+              />
+              <span>
+                <span className="block font-medium">{item.label}</span>
+                <span className="block text-[14px] text-ink-3">{item.sub}</span>
+              </span>
+            </label>
+          ))}
         </div>
+      </fieldset>
 
-        <div className="flex flex-col gap-1">
-          <p className="text-[12px] font-medium leading-4 text-ink-2">Map shows</p>
-          {METRICS.map((item) => {
-            const active = metric === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => setMetric(item.key)}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-md px-2.5 py-2 text-left",
-                  active ? "bg-blue-50" : "hover:bg-bg",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border",
-                    active ? "border-blue-700" : "border-line-strong",
-                  )}
-                >
-                  {active && <span className="size-1.5 rounded-full bg-blue-700" />}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-[13px] font-medium leading-[18px] text-ink">
-                    {item.label}
-                  </span>
-                  <span className="text-[12px] leading-4 text-ink-3">{item.sub}</span>
-                </span>
-              </button>
-            );
-          })}
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">
+          <span className="flex items-center gap-2">
+            Priced as use group <CodeTag>NPA</CodeTag>
+          </span>
+        </legend>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {GROUPS.map((item) => (
+            <button key={item.key} type="button" aria-pressed={item.key === group} onClick={() => setGroup(item.key)} className={choice(item.key === group)}>
+              {item.label}
+            </button>
+          ))}
         </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
-            <p className="text-[12px] font-medium leading-4 text-ink-2">Priced as use group</p>
-            <CodeTag>NPA</CodeTag>
-          </div>
-          <div className="flex rounded-md bg-subtle p-0.5">
-            {GROUPS.map((item) => (
-              <button
-                key={item.key}
-                onClick={() => setGroup(item.key)}
-                className={cn(
-                  "flex h-7 flex-1 items-center justify-center rounded px-2 text-[12px]",
-                  item.key === group ? "bg-surface font-medium text-ink" : "text-ink-2",
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-[12px] leading-4 text-ink-3">
-            Price area C, top volume tier, tax 20% of NPA. Rp 11,140 per m³ for K3.
-          </p>
-        </div>
-
-        <div className="rounded-lg bg-bg p-3">
-          <p className="text-[12px] font-medium leading-4 text-ink">
-            {metricLabel(metric)} · {metricUnit(metric)}
-          </p>
-          <div className="mt-2 flex gap-0.5 overflow-hidden rounded-sm">
-            {(metric === "tax_gap" ? AMBER_RAMP : BLUE_RAMP).map((colour) => (
-              <div key={colour} className="h-2.5 flex-1" style={{ backgroundColor: colour }} />
-            ))}
-          </div>
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] leading-3 text-ink-3">
-            <span>0</span>
-            <span>{num((maxValue * 0.25) / legendScale, 1)}</span>
-            <span>{num((maxValue * 0.5) / legendScale, 1)}</span>
-            <span>{num((maxValue * 0.75) / legendScale, 1)}</span>
-            <span>{num(maxValue / legendScale, 1)}+</span>
-          </div>
-        </div>
-
-        <InfoNote icon={<Info size={15} />} tone="gray">
-          Every figure is a range. Rows marked “model” use the regency model, which is not
-          validated: treat its gap as a reason to look, not a finding. Open a regency or city to see
-          how each number is built.
-        </InfoNote>
-
-        <div className="flex-1" />
-
-        <p className="text-[11px] leading-[15px] text-ink-3">
-          Declared: Central Java ESDM office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025.
-          Tax rate: Semarang City Bylaw 10/2023.
+        <p className="mt-2 text-[14px] leading-5 text-ink-3">
+          Price area C, top volume tier, tax 20% of NPA. Rp&nbsp;11,140 per m³ for K3.
         </p>
-      </aside>
+      </fieldset>
 
-      <section className="relative min-h-0 overflow-hidden bg-sea">
-        <div className="absolute inset-0">
-          <RegionMap
-            data={geo}
-            fills={fills}
-            selectedId={selected?.region.id}
-            onSelect={setSelectedId}
-            className="h-full"
-          />
+      <div className="border-t border-line pt-4 max-xl:hidden">{ramp}</div>
+
+      <p className="border-t border-line pt-4 text-[14px] leading-5 text-ink-2">
+        Every figure is a range. Rows marked “model” use the regency model, which is not validated: treat its gap as a
+        reason to look, not a finding. Open a regency or city to see how each number is built.
+      </p>
+
+      <p className="mt-auto text-[13px] leading-[18px] text-ink-3">
+        Declared: Central Java ESDM office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025. Tax
+        rate: Semarang City Bylaw 10/2023.
+      </p>
+    </>
+  );
+
+  const notice = geoState.error ? (
+    <ErrorBlock message={geoState.error} retry={geoState.reload} />
+  ) : selected ? (
+    <div aria-live="polite" className="md:rounded-lg md:bg-surface md:p-4 md:shadow-pop">
+      <div className="flex items-center gap-2">
+        <h2 className="text-[17px] font-semibold leading-6 text-ink">{selected.region.name}</h2>
+        <CodeTag>Area {selected.region.wilayah}</CodeTag>
+      </div>
+      {selected.estimate.high != null && (
+        <RouteLine
+          className="mt-3"
+          declared={selected.declared.value}
+          low={selected.estimate.low}
+          high={selected.estimate.high}
+          max={selected.estimate.high}
+          label={routeLabel(selected)}
+        />
+      )}
+      <dl className="mt-3 space-y-1 text-[15px] leading-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-ink-2">Declared {selected.year}</dt>
+          <dd className="font-semibold text-ink">
+            {selected.declared.value == null ? "—" : `${mm3(selected.declared.value, 2)} Mm³`}
+          </dd>
         </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-ink-2">Estimated use{selected.estimate_method === "regency_model" ? " (model)" : ""}</dt>
+          <dd className="font-semibold text-blue-700">{rangeMm3(selected.estimate, 1)} Mm³</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-ink-2">Tax gap</dt>
+          <dd className="font-semibold text-gap-ink">
+            {selected.gap.central == null
+              ? "not estimated"
+              : `Rp ${billionRupiah(selected.gap.central * taxFor(selected, group, tariffs))} /yr`}
+          </dd>
+        </div>
+      </dl>
+      <Link
+        href={`/accounts/${selected.region.id}`}
+        className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline md:-mb-2"
+      >
+        Open account <ArrowRight size={17} />
+      </Link>
+    </div>
+  ) : null;
 
-        <div className="pointer-events-none absolute left-4 top-4 flex max-w-[510px] items-center gap-2 rounded-lg bg-surface px-3 py-2 shadow-card">
-          <Badge tone={metric === "declared" ? "green" : "amber"} dot>
-            {metric === "declared" ? "Data" : "Lead"}
-          </Badge>
-          <p className="text-[12px] leading-4 text-ink-2">
-            {metric === "declared"
-              ? "Declared volumes are official for all 35 regencies and cities."
-              : "Semarang City uses the validated 16 km estimate. The other 34 use a regency model (BPS population, OSM industrial land) that is not validated."}
+  const legend = (
+    <div className="space-y-3 md:rounded-lg md:bg-surface md:p-3.5 md:shadow-pop">
+      <div className="xl:hidden">{ramp}</div>
+      <p className="text-[14px] leading-5 text-ink-2">
+        <Badge tone={metric === "declared" ? "green" : "amber"} className="mr-2">
+          {metric === "declared" ? "Data" : "Lead"}
+        </Badge>
+        {metric === "declared"
+          ? "Declared volumes are official for all 35 regencies and cities."
+          : "Semarang City uses the validated 16 km estimate. The other 34 use a regency model (BPS population, OSM industrial land) that is not validated."}
+      </p>
+      <p className="text-[13px] leading-[18px] text-ink-3">
+        Regency and city boundaries: geoBoundaries, coast OpenStreetMap · 35 regencies and cities
+      </p>
+    </div>
+  );
+
+  return (
+    <MapWorkspace
+      title="Groundwater accounts"
+      intro="Declared abstraction vs estimated use per regency or city, priced with the official groundwater price."
+      controlsLabel="Year and map"
+      controls={controls}
+      map={
+        <RegionMap data={geo} failed={geoState.error != null} fills={fills} selectedId={selected?.region.id} onSelect={setSelectedId} className="h-full" />
+      }
+      notice={notice}
+      legend={legend}
+    >
+      <div className="border-b border-line px-4 pb-4 pt-5 md:px-5">
+        <h2 className="text-[20px] font-semibold leading-6 text-ink">
+          {metric === "tax_gap" ? "Tax at stake" : metricLabel(metric)}
+        </h2>
+        <p className="mt-1 text-[15px] leading-5 text-ink-3">
+          {!accounts.length
+            ? null
+            : withValue.length === accounts.length
+            ? `${metric === "share" ? "Average" : "Sum"} over all 35 regencies and cities, ${year}${metric === "share" ? "" : ", as a range"}`
+            : `Regions with a ${metric === "declared" ? "reported value" : "value"} · ${withValue.length} of ${accounts.length}`}
+        </p>
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[15px] text-ink-2">
+          <span className={cn("text-[30px] font-semibold leading-9", metric === "tax_gap" ? "text-gap-ink" : "text-ink")}>
+            {metric === "tax_gap"
+              ? `Rp ${billionRupiah(withValue.length ? total : null)}`
+              : metric === "share"
+                ? percent(average)
+                : `${mm3(withValue.length ? total : null, 1)} Mm³`}
+          </span>
+          {metric === "tax_gap" ? "per year" : metric === "share" ? "reported" : metricLabel(metric).toLowerCase()}
+        </p>
+        <p className="mt-1 text-[14px] leading-5 text-ink-2">
+          {!accounts.length
+            ? null
+            : metric !== "declared"
+            ? "Semarang City validated; the rest from the regency model, not validated."
+            : withValue.length === accounts.length
+              ? "All regions have a reported value."
+              : "Other regions stay grey in the table and map."}
+        </p>
+        {metric === "estimated" && (
+          <p className="mt-1 text-[14px] leading-5 text-ink-3">
+            Solid stop: declared. Thick stretch: estimated range. Dashes: the distance between them.
           </p>
-        </div>
+        )}
+      </div>
 
-        {selected && (
-          <div className="absolute left-4 top-[76px] w-[250px] rounded-xl bg-surface p-3.5 shadow-pop">
-            <div className="flex items-center gap-2">
-              <p className="text-[14px] font-semibold leading-5 text-ink">{selected.region.name}</p>
-              <CodeTag>Area {selected.region.wilayah}</CodeTag>
-            </div>
-            <div className="mt-2.5 space-y-1.5 text-[12px]">
-              <div className="flex items-center gap-3">
-                <span className="text-ink-3">Declared {selected.year}</span>
-                <span className="h-px flex-1 bg-line" />
-                <span className="font-medium text-ink">
-                  {selected.declared.value == null ? "—" : `${mm3(selected.declared.value, 2)} Mm³`}
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-ink-3">
-                  Estimated use{selected.estimate_method === "regency_model" ? " (model)" : ""}
-                </span>
-                <span className="h-px flex-1 bg-line" />
-                <span className="font-medium text-ink">
-                  {rangeMm3(selected.estimate, 1)} Mm³
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-ink-3">Tax gap</span>
-                <span className="h-px flex-1 bg-line" />
-                <span className="font-medium text-amber-800">
-                  {selected.gap.central == null
-                    ? "not estimated"
-                    : `${billionRupiah(selected.gap.central * taxFor(selected, group, tariffs))} /yr`}
-                </span>
-              </div>
-            </div>
-            <Link
-              href={`/accounts/${selected.region.id}`}
-              className="mt-2.5 inline-flex items-center gap-1 text-[12px] font-medium text-blue-700"
-            >
-              Open account <ArrowRight size={14} />
-            </Link>
+      <div className="min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
+        {loading && (
+          <div className="py-4">
+            <LoadingBlock label="Loading accounts…" />
           </div>
         )}
-
-        <div className="pointer-events-none absolute bottom-4 left-4 rounded-md bg-surface px-2.5 py-1.5 font-mono text-[10px] text-ink-3">
-          Regency and city boundaries: geoBoundaries, coast OpenStreetMap · 0&nbsp;&nbsp;50 km
-        </div>
-
-        <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-1 rounded-md bg-surface px-2.5 py-1.5 font-mono text-[10px] text-ink-3">
-          <MapPin size={12} /> 35 regencies and cities
-        </div>
-      </section>
-
-      <aside className="flex min-h-0 flex-col overflow-hidden border-l border-line bg-surface">
-        <div className="border-b border-line px-5 pb-3 pt-5">
-          <h2 className="text-[18px] font-semibold leading-6 text-ink">
-            {metric === "tax_gap" ? "Tax at stake" : metricLabel(metric)}
-          </h2>
-          <p className="mt-1 text-[12px] leading-4 text-ink-3">
-            {withValue.length === accounts.length
-              ? `${metric === "share" ? "Average" : "Sum"} over all 35 regencies and cities, ${year}${metric === "share" ? "" : ", as a range"}`
-              : `Regions with a ${metric === "declared" ? "reported value" : "value"} · ${withValue.length} of ${accounts.length}`}
-          </p>
-          <div className="mt-3 flex items-baseline gap-2">
-            <p className="font-display text-[30px] leading-9 tracking-[-0.6px] text-ink">
-              {metric === "tax_gap"
-                ? `Rp ${billionRupiah(withValue.length ? total : null)}`
-                : metric === "declared" || metric === "estimated"
-                  ? `${mm3(total, 1)} Mm³`
-                  : percent(average)}
-            </p>
-            <p className="text-[13px] text-ink-2">
-              {metric === "tax_gap" ? "per year" : metric === "share" ? "reported" : metricLabel(metric).toLowerCase()}
-            </p>
+        {error && (
+          <div className="py-4">
+            <ErrorBlock message={error} retry={accountsState.reload} />
           </div>
-          <p className="mt-1 text-[12px] leading-4 text-ink-2">
-            {metric !== "declared"
-              ? "Semarang City validated; the rest from the regency model, not validated."
-              : withValue.length === accounts.length
-                ? "All regions have a reported value."
-                : "Other regions stay grey in the table and map."}
-          </p>
-        </div>
+        )}
+        {!loading && !error && (
+          <>
+            <p className="flex justify-between gap-3 border-b border-line-strong py-2.5 text-[14px] font-semibold leading-5 text-ink-3">
+              <span>Regency / city</span>
+              <span>{metric === "tax_gap" ? "Tax gap, Rp/yr" : metricUnit(metric)}</span>
+            </p>
+            <ol>
+              {visible.map((account, index) => {
+                const value = metricValue(account, metric, group, tariffs);
+                const range = metricRange(account, metric, group, tariffs);
+                return (
+                  <li key={account.region.id} className="border-b border-line last:border-b-0">
+                    <Link
+                      href={`/accounts/${account.region.id}`}
+                      className={cn(
+                        "-mx-2 flex items-start gap-2 rounded-md px-2 py-3",
+                        account.region.id === selected?.region.id ? "bg-blue-50" : "hover:bg-bg",
+                      )}
+                    >
+                      <span className="w-6 shrink-0 text-[14px] leading-6 text-ink-3">{index + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 text-[16px] font-semibold leading-6 text-ink">{account.region.name}</span>
+                          <span className={cn("shrink-0 text-[16px] font-semibold leading-6", metric === "tax_gap" ? "text-gap-ink" : "text-ink")}>
+                            {valueText(account, metric, group, tariffs)}
+                          </span>
+                        </span>
+                        <span className="block text-[14px] leading-5 text-ink-3">
+                          Area {account.region.wilayah}
+                          {value == null && metric !== "declared" && " · not estimated"}
+                          {value != null && metric !== "declared" && account.estimate_method === "regency_model" && (
+                            <span className="font-medium text-amber-800"> · model</span>
+                          )}
+                        </span>
+                        {metric === "estimated" && range && account.declared.value != null ? (
+                          <RouteLine
+                            className="mt-1.5"
+                            declared={account.declared.value}
+                            low={range.low}
+                            high={range.high}
+                            max={maxHigh}
+                            label={routeLabel(account)}
+                          />
+                        ) : range && range.high > 0 ? (
+                          <RangeBar
+                            low={range.low}
+                            high={range.high}
+                            ceiling={maxHigh}
+                            tone={metric === "tax_gap" ? "gap" : metric === "declared" ? "navy" : "blue"}
+                            className="mt-2"
+                          />
+                        ) : null}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
+      </div>
 
-        <div className="flex items-center gap-2 bg-bg px-5 py-2">
-          <p className="w-[18px] font-mono text-[10px] text-ink-3">#</p>
-          <p className="font-mono text-[10px] tracking-[0.6px] text-ink-3">REGENCY / CITY</p>
-          <span className="flex-1" />
-          <p className="font-mono text-[10px] tracking-[0.6px] text-ink-3">
-            {metric === "tax_gap" ? "TAX GAP, BN RP/YR" : metricUnit(metric).toUpperCase()}
-          </p>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {loading && <div className="px-5 py-8 text-[12px] text-ink-3">Loading accounts…</div>}
-          {error && (
-            <div className="px-5 py-4">
-              <ErrorBlock message={error} retry={accountsState.reload} />
-            </div>
-          )}
-          {!loading &&
-            !error &&
-            visible.map((account, index) => {
-              const value = metricValue(account, metric, group, tariffs);
-              const range = metricRange(account, metric, group, tariffs);
-              const selectedRow = account.region.id === selected?.region.id;
-              return (
-                <Link
-                  key={account.region.id}
-                  href={`/accounts/${account.region.id}`}
-                  className={cn(
-                    "flex items-center gap-2 border-b border-line px-5 py-[9px] text-left hover:bg-bg",
-                    selectedRow && "bg-blue-50",
-                  )}
-                >
-                  <p className="w-[18px] font-mono text-[11px] text-ink-3">{index + 1}</p>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <p className="truncate text-[13px] font-medium leading-[18px] text-ink">
-                        {account.region.name}
-                      </p>
-                      <p className="font-mono text-[10px] text-ink-3">Area {account.region.wilayah}</p>
-                    </div>
-                    {range ? (
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <RangeBar
-                          low={range.low}
-                          high={range.high}
-                          ceiling={maxValue}
-                          tone={metric === "tax_gap" ? "amber" : "blue"}
-                          className="w-[180px]"
-                        />
-                        {metric !== "declared" && account.estimate_method === "regency_model" && (
-                          <p className="font-mono text-[10px] text-amber-800">model</p>
-                        )}
-                      </div>
-                    ) : value == null ? (
-                      <p className="mt-1 text-[10px] text-ink-3">not estimated</p>
-                    ) : (
-                      account.estimate_method === "regency_model" && (
-                        <p className="mt-1 font-mono text-[10px] text-amber-800">model</p>
-                      )
-                    )}
-                  </div>
-                  <p className="text-right font-display text-[15px] leading-5 text-ink">
-                    {valueText(account, metric, group, tariffs)}
-                  </p>
-                </Link>
-              );
-            })}
-        </div>
-
-        <div className="flex items-center justify-between border-t border-line px-5 py-3">
-          <button
-            onClick={() => setShowAll((value) => !value)}
-            className="inline-flex items-center gap-1 text-[12px] text-blue-700"
-          >
-            {showAll ? "Show top 10" : "Show all 35"} <ChevronDown size={14} />
-          </button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Download size={14} />}
-            onClick={() => exportCsv(accounts, metric, group, tariffs)}
-          >
-            Export table
-          </Button>
-        </div>
-      </aside>
-    </div>
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 md:px-5">
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+          className="inline-flex min-h-11 items-center gap-1 font-semibold text-blue-700 hover:underline md:min-h-9"
+        >
+          {showAll ? "Show top 10" : "Show all 35"}
+          <ChevronDown size={17} className={cn(showAll && "rotate-180")} />
+        </button>
+        <Button icon={<Download size={17} />} disabled={!accounts.length} onClick={() => exportCsv(accounts, metric, group, tariffs)}>
+          Export table
+        </Button>
+      </div>
+    </MapWorkspace>
   );
 }
