@@ -269,6 +269,32 @@ export type GeoFeatureCollection = {
 
 export type ZoneWells = { items: { lon: number; lat: number }[] };
 
+export type Provenance = { label: ProvenanceLabel; source_ids: string[]; note: string | null };
+
+/** 200 m cells, row 0 = south. A null is a cell without data; the sea has no height. */
+export type GroundGrid = {
+  nx: number;
+  ny: number;
+  cell_m: number;
+  /** lon, lat of the south-west, south-east, north-west and north-east corners */
+  corners: [number, number][];
+  layers: Record<"sinking" | "height" | "clay" | "zone" | "sea", Provenance>;
+  periods: {
+    key: string;
+    label: string;
+    start: string;
+    end: string;
+    missing_share: number;
+    hill_spread_mm_yr: number;
+    /** + = sinking */
+    mm_yr: (number | null)[];
+  }[];
+  height_m: (number | null)[];
+  clay_m: (number | null)[];
+  zone: (string | null)[];
+  boreholes: { id: string; lon: number; lat: number; x: number; y: number; clay_m: number }[];
+};
+
 export type PdamCoverageRow = {
   regency: string;
   kecamatan: string;
@@ -362,6 +388,7 @@ export const api = {
     apiGet<Lead>(`/leads/${encodeURIComponent(id)}`, role, signal),
   zones: (signal?: AbortSignal) => apiGet<GeoFeatureCollection>("/maps/zones", undefined, signal),
   zoneWells: (signal?: AbortSignal) => apiGet<ZoneWells>("/maps/zone-wells", undefined, signal),
+  ground: (signal?: AbortSignal) => apiGet<GroundGrid>("/maps/ground", undefined, signal),
   pdamCoverage: (signal?: AbortSignal) =>
     apiGet<{ note: string; items: PdamCoverageRow[]; geojson: GeoFeatureCollection }>("/maps/pdam-coverage", undefined, signal),
 };
