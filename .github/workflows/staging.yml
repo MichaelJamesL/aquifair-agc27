@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: staging
@@ -50,31 +49,9 @@ jobs:
           node --test src/lib/ground.test.mjs
           npm run build
 
-      - name: Pack the release
-        run: |
-          mkdir -p release/api
-          cd apps/backend
-          cp -r pyproject.toml uv.lock README.md alembic.ini migrations src data ../../release/api/
-          cd ../web
-          cp -r .next/standalone ../../release/web
-          cp -r .next/static ../../release/web/.next/static
-          cp -r public ../../release/web/public
-          test -f ../../release/web/server.js
-          tar czf ../../release.tgz -C ../../release api web
-
-      - uses: actions/upload-artifact@v7
-        id: bundle
-        with:
-          name: release
-          path: release.tgz
-          compression-level: 0
-          retention-days: 3
-
       - name: Deploy
-        timeout-minutes: 5
+        timeout-minutes: 10
         env:
-          TOKEN: ${{ github.token }}
-          ARTIFACT: ${{ steps.bundle.outputs.artifact-id }}
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
           HOST: ${{ secrets.STAGING_HOST }}
@@ -84,10 +61,10 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/staging
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # the key can only run deploy/deploy.sh on the server. The server fetches the bundle itself: uploads from
-          # GitHub's runners to it crawl at 10 kB/s. The token is read-only and ends with this job.
+          # the key can only run deploy/deploy.sh on the server, which fetches and builds this commit itself:
+          # uploads from GitHub's runners and downloads of their artifacts crawl on that network
           ssh -i ~/.ssh/staging -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "aquifair@$HOST" "$GITHUB_SHA $ARTIFACT" <<< "$TOKEN"
+            "aquifair@$HOST" "$GITHUB_SHA"
 
       - name: Check the public site
         run: |

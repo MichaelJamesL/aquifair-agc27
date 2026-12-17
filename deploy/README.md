@@ -1,7 +1,7 @@
 # Staging
 
 <https://aquifair-staging.michaeliman.xyz> runs on a small VPS. Every push to `develop` runs
-[`staging.yml`](../.github/workflows/staging.yml): tests, build, then an SSH call tells the server to fetch the bundle.
+[`staging.yml`](../.github/workflows/staging.yml): tests, build, then an SSH call tells the server to fetch and build that commit.
 The server keeps the last three releases and returns to the previous one if the new one is not healthy.
 
 | On the server | What |
