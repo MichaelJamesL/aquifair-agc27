@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Installed as /opt/aquifair/bin/deploy (root owned) and run by the CI key as its forced command.
-# Reads a release tarball (api/, web/) on stdin, switches to it, and switches back if it is not healthy.
+# Fetches the release that CI built (api/, web/), switches to it, and switches back if it is not healthy.
+# The GitHub token for the download comes on stdin.
 set -euo pipefail
 
-sha="${SSH_ORIGINAL_COMMAND:-}"
-[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "usage: <40-character commit sha> < release.tgz" >&2; exit 2; }
+[[ ${SSH_ORIGINAL_COMMAND:-} =~ ^([0-9a-f]{40})\ ([0-9]{1,20})$ ]] || { echo "usage: <commit sha> <artifact id> < token" >&2; exit 2; }
+sha="${BASH_REMATCH[1]}"
+artifact="${BASH_REMATCH[2]}"
+read -r token
 
 root=/opt/aquifair
 export PATH="$root/bin:/usr/bin:/bin" UV_PYTHON=/usr/bin/python3.12
@@ -14,10 +17,15 @@ flock 9
 release="$root/releases/$(date +%Y%m%d%H%M%S)-${sha:0:12}"
 previous="$(readlink "$root/current" || true)"
 mkdir "$release"
-trap 'rm -rf "$release"' ERR
+trap '[[ $(readlink "$root/current") == "$release" ]] || rm -rf "$release"' EXIT
 
-tar xz -C "$release"
-cd "$release/api"
+cd "$release"
+printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -fsSL --retry 3 -K - -o bundle.zip \
+  "https://api.github.com/repos/MichaelJamesL/aquifair-agc27/actions/artifacts/$artifact/zip"
+python3 -m zipfile -e bundle.zip .
+tar xzf release.tgz
+rm bundle.zip release.tgz
+cd api
 uv sync --frozen --no-dev --quiet
 set -a
 # shellcheck source=/dev/null
@@ -43,10 +51,8 @@ if ! healthy; then
   if [[ -n $previous ]]; then
     switch "$previous"
     echo "back on $previous" >&2
-    rm -rf "$release"
   fi
   exit 1
 fi
-trap - ERR
 find "$root/releases" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +4 | xargs -r rm -rf
 echo "live: $(basename "$release")"

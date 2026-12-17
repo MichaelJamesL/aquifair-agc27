@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: staging
@@ -61,8 +62,19 @@ jobs:
           test -f ../../release/web/server.js
           tar czf ../../release.tgz -C ../../release api web
 
+      - uses: actions/upload-artifact@v7
+        id: bundle
+        with:
+          name: release
+          path: release.tgz
+          compression-level: 0
+          retention-days: 3
+
       - name: Deploy
+        timeout-minutes: 5
         env:
+          TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.bundle.outputs.artifact-id }}
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
           HOST: ${{ secrets.STAGING_HOST }}
@@ -72,9 +84,10 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/staging
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # the key can only run deploy/deploy.sh on the server; the commit is its one argument
+          # the key can only run deploy/deploy.sh on the server. The server fetches the bundle itself: uploads from
+          # GitHub's runners to it crawl at 10 kB/s. The token is read-only and ends with this job.
           ssh -i ~/.ssh/staging -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "aquifair@$HOST" "$GITHUB_SHA" < release.tgz
+            "aquifair@$HOST" "$GITHUB_SHA $ARTIFACT" <<< "$TOKEN"
 
       - name: Check the public site
         run: |
