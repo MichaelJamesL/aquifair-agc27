@@ -1,0 +1,446 @@
+% AquiFair (NERACA): Integrating Recently Published Google Embedding Models
+% Compile: pdflatex main.tex (twice)
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{microtype}
+\usepackage[a4paper,left=23mm,right=23mm,top=24mm,bottom=24mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xltabular}
+\usepackage{needspace}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\setlength{\cftbeforesecskip}{3.5pt}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do\_\do\-\do\.}
+
+% ---------- widow/orphan and spacing discipline ----------
+\widowpenalty=10000
+\clubpenalty=10000
+\brokenpenalty=10000
+\predisplaypenalty=10000
+
+% ---------- NERACA / AquiFair palette ----------
+\definecolor{ink}{HTML}{10232B}
+\definecolor{muted}{HTML}{52514E}
+\definecolor{accent}{HTML}{1C5CAB}
+\definecolor{accentsoft}{HTML}{E6EFFA}
+\definecolor{warm}{HTML}{B4491E}
+\definecolor{warmsoft}{HTML}{FCEDE6}
+\definecolor{green}{HTML}{0F7A55}
+\definecolor{greensoft}{HTML}{E4F4EE}
+\definecolor{amber}{HTML}{9A7413}
+\definecolor{ambersoft}{HTML}{FDF6E3}
+\definecolor{line}{HTML}{C9D3D8}
+\definecolor{rowtint}{HTML}{F7F9FB}
+\color{ink}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}
+
+% ---------- typography & headings ----------
+\titleformat{\section}{\sffamily\bfseries\Large\color{ink}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{accent}}{}{0em}{}
+\titlespacing*{\section}{0pt}{15pt}{5pt}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlist[itemize]{nosep,leftmargin=*,topsep=2pt,partopsep=0pt}
+\setlist[enumerate]{nosep,leftmargin=*,topsep=2pt,partopsep=0pt}
+\renewcommand{\arraystretch}{1.24}
+\captionsetup{font={small,sf},labelfont=bf,skip=6pt}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}AquiFair (NERACA) \textbullet\ Google Embeddings}
+\fancyhead[R]{\small\sffamily\color{muted}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\sffamily\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\color{line}\hrule width\headwidth height\headrulewidth}
+
+% ---------- callout boxes (matching NERACA house style) ----------
+\newtcolorbox{inshort}{enhanced,breakable,colback=accentsoft,colframe=accentsoft,boxrule=0pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,borderline west={3pt}{0pt}{accent},
+  before upper={\textsf{\textbf{\color{accent}In short.}}\ }}
+\newtcolorbox{plain}{enhanced,breakable,colback=greensoft,colframe=greensoft,boxrule=0pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,borderline west={3pt}{0pt}{green},
+  before upper={\textsf{\textbf{\color{green}Key empirical finding.}}\ }}
+\newtcolorbox{caution}{enhanced,breakable,colback=warmsoft,colframe=warmsoft,boxrule=0pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,borderline west={3pt}{0pt}{warm},
+  before upper={\textsf{\textbf{\color{warm}Honest limit.}}\ }}
+\newtcolorbox{spikebox}[1]{enhanced,breakable,colback=white,colframe=accent,boxrule=0.6pt,arc=2pt,
+  left=10pt,right=10pt,top=6pt,bottom=6pt,
+  title={\sffamily\bfseries\small #1},coltitle=white,colbacktitle=accent}
+
+% ---------- provenance labels ----------
+\definecolor{tested}{HTML}{0B6E79}
+\definecolor{calc}{HTML}{6B6A66}
+\definecolor{weak}{HTML}{9A7413}
+\definecolor{miss}{HTML}{A61B29}
+\definecolor{scen}{HTML}{6B3FA0}
+\newcommand{\pv}[2]{{\setlength{\fboxsep}{1.3pt}\colorbox{#1}{\textcolor{white}{\sffamily\bfseries\fontsize{6.3}{7}\selectfont #2}}}}
+\newcommand{\Off}{\pv{accent}{OFFICIAL}}
+\newcommand{\Mea}{\pv{green}{MEASURED}}
+\newcommand{\Tst}{\pv{tested}{TESTED}}
+\newcommand{\Calc}{\pv{calc}{CALCULATED}}
+\newcommand{\Wk}{\pv{weak}{WEAK}}
+\newcommand{\Scn}{\pv{scen}{SCENARIO}}
+\newcommand{\Mis}{\pv{miss}{MISSING}}
+\newcommand{\Pass}{\pv{green}{PASS}}
+\newcommand{\Fail}{\pv{warm}{FAIL}}
+\newcommand{\Wait}{\pv{calc}{WAITING}}
+
+% ---------- helpers ----------
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+\newcommand{\Mm}{\,Mm$^{3}$}
+\newcommand{\Mmyr}{\,Mm$^{3}$/yr}
+\newcommand{\mmyr}{\,mm/yr}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\fpath}[1]{{\textup{\small\nolinkurl{#1}}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\tikzset{
+  box/.style={draw=line,fill=white,rounded corners=2pt,align=center,font=\sffamily\scriptsize,inner sep=4.5pt,text=ink},
+  boxa/.style={box,draw=accent,fill=accentsoft},
+  boxg/.style={box,draw=green,fill=greensoft},
+  boxw/.style={box,draw=warm,fill=warmsoft},
+  boxm/.style={box,draw=amber,fill=ambersoft},
+  arr/.style={-{Stealth[length=4.5pt]},draw=muted,line width=0.65pt},
+  darr/.style={-{Stealth[length=4.5pt]},draw=warm,line width=0.65pt,dashed},
+  lab/.style={font=\sffamily\scriptsize,text=muted}
+}
+
+\begin{document}
+
+% =====================================================================================
+% FRONT MATTER
+% =====================================================================================
+\thispagestyle{empty}
+\begin{center}
+{\sffamily\scriptsize\color{muted} ASEAN Geospatial Challenge 2027 \textbullet\ Technical Discovery Report \textbullet\ 16 December 2026}\\[4mm]
+{\sffamily\bfseries\fontsize{22}{26}\selectfont\color{ink} Integrating Google Embedding Models\\into AquiFair (NERACA)}\\[2.5mm]
+{\sffamily\large\color{accent} Opportunities, Empirical Bottlenecks, Scientific Guardrails, and Experimental Roadmap}\\[1.5mm]
+{\sffamily\small\color{muted} Grounded in the live AquiFair codebase (\code{apps/backend}, \code{apps/web}) and experimental archive (\code{experiments/00--15})}
+\end{center}
+\vspace{2mm}
+
+\begin{tcolorbox}[enhanced,colback=accent,colframe=accent,boxrule=0pt,arc=2pt,left=11pt,right=11pt,top=9pt,bottom=9pt]
+\sffamily\color{white}\textbf{Executive Summary.} Across 2025--2026, Google published three distinct embedding model families: \textbf{AlphaEarth Foundations Satellite Embedding V1} (open \texttt{CC-BY 4.0}, 10\,m annual 64-dimensional multi-sensor Earth observation vectors), \textbf{Gemini Embedding 2} (natively multimodal text, image, PDF, audio, and video embeddings across 100+ languages), and the \textbf{Population Dynamics Foundation Model (PDFM / PDI)} (330-dimensional location embeddings from commercial Maps and Search signals). Auditing AquiFair's live seed data reveals three concrete bottlenecks where these models create immediate, measurable upside: (1) volunteer OpenStreetMap under-mapping forces \textbf{24 of 35 Central Java regencies---accounting for 79.7\% (111.6\Mmyr) of all declared provincial groundwater abstraction}---against the declared floor in Module~A; (2) post-optical filtering discards \textbf{73.9\% (1,435 of 1,942)} of raw Sentinel-2 building candidates in Module~B, while \textbf{65 new roofs inside critical or damaged zones (72.2\%)} remain untagged as \texttt{unknown}; and (3) coarse 5$\times$5 matching strata leave a wide pre-treatment subsidence gap in check~V7. AlphaEarth V1 and Gemini Embedding 2 address these surface, classification, matching, and evidence-retrieval gaps without violating AquiFair's open-data rule, provenance discipline, or established subsurface negative results.
+\end{tcolorbox}
+
+\vspace{2mm}
+\textbf{Scope and Method.} Every bottleneck quantified in this report is measured directly from AquiFair's checked-in seed files (\fpath{apps/backend/data/*.json}), offline pipeline scripts (\fpath{apps/backend/scripts/*.py}), and pre-registered experimental logs (\fpath{docs/groundwater-audit-latex-v2/experiments/}). Rather than treating foundation embeddings as a silver bullet, each opportunity is evaluated against four project invariants: real public data only, strict offline geospatial computation, explicit provenance labeling (\Off, \Mea, \Tst, \Calc, \Wk, \Scn, \Mis), and pre-registered falsifiability before production adoption.
+
+\vspace{1mm}
+\setcounter{tocdepth}{1}
+{\small\tableofcontents}
+
+\newpage
+
+% =====================================================================================
+\section[Google Embedding Landscape]{The Recently Published Google Embedding Landscape}\label{sec:landscape}
+% =====================================================================================
+
+Between late 2024 and mid-2026, Google shifted from isolated text-only vector endpoints toward specialized foundation embeddings spanning planetary remote sensing, unified cross-modal document intelligence, and human-activity geography. For a dual-stack geospatial web platform like AquiFair---combining offline satellite processing in Python with an interactive FastAPI, PostgreSQL (Neon), and Next.js application---three recently published model families are directly relevant, alongside one edge-device model relevant only to future mobile expansion.
+
+\textbf{AlphaEarth Foundations (Satellite Embedding V1).} Developed by Google DeepMind and published in Google Earth Engine as \fpath{GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL} (as well as Cloud-Optimized GeoTIFF mirrors on AWS Open Data and Source Cooperative), AlphaEarth acts as a virtual multi-sensor satellite. It assimilates full-year streams of optical imagery (Sentinel-2, Landsat), synthetic aperture radar (Sentinel-1), elevation and LiDAR, and climate reanalysis into a standardized \textbf{64-dimensional unit-length vector} for every 10\,m terrestrial and coastal pixel globally. Annual layers span \textbf{2017--2025} and expand yearly under a permissive \textbf{CC-BY 4.0} license. Because every vector lies on the unit hypersphere, cosine similarity directly measures surface likeness or year-over-year physical change, and vectors compose linearly when aggregated to coarser grids (such as AquiFair's 200\,m subsidence grid or 4\,km pipe blocks). Google also introduced paid \emph{Custom Satellite Embeddings} via Google Cloud for sub-annual windows.
+
+\textbf{Gemini Embedding 2.} Released into public preview in March 2026 and general availability in April 2026 (\code{gemini-embedding-2}), this is Google's first natively multimodal embedding model built on the Gemini architecture. Unlike legacy text pipelines (\code{gemini-embedding-001} or \code{text-embedding-004}) that require separate OCR, speech-to-text, or CLIP stitching, Gemini Embedding 2 maps \textbf{text, PNG/JPEG images, multi-page PDFs, audio clips, and video} into a single semantic space across more than 100 languages (including Indonesian and English). It supports an 8,192-token multimodal context window (roughly 258 tokens per image and 25 tokens per second of audio), Matryoshka Representation Learning (MRL) truncation from 3,072 down to 1,536, 768, or 128 dimensions, and low API input pricing (approximately \$0.20 per million input tokens).
+
+\textbf{Population Dynamics Foundation Model (PDFM / PDI) and EmbeddingGemma.} Google Research's PDFM (commercialized via Google Maps Platform and BigQuery as \emph{Population Dynamics Insights}) encodes aggregated Maps POIs, foot-traffic busyness, Search trends, and weather into 330-dimensional spatial vectors. While technically strong for socioeconomic super-resolution, its proprietary licensing conflicts with AquiFair's open-data mandate. Separately, \textbf{EmbeddingGemma} (September 2025, 308M open parameters) targets offline on-device retrieval; because AquiFair's web client is currently desktop-only (\code{apps/web/README.md}), EmbeddingGemma is deferred unless an offline Android field-inspector client is later built.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of Google's 2025--2026 embedding models against AquiFair's technical and competition constraints.}
+\label{tab:models}
+\small
+\begin{tabularx}{\linewidth}{@{}L{31mm}L{28mm}L{24mm}L{22mm}Y@{}}
+\toprule
+\textbf{Model Family} & \textbf{Modalities \& Unit} & \textbf{Dimensions \& Window} & \textbf{License / Access} & \textbf{Fit with AquiFair (AGC 2027)} \\
+\midrule
+\rowcolor{rowtint}
+\textbf{AlphaEarth V1} (\fpath{SATELLITE_EMBEDDING/V1}) & Optical + SAR + DEM + climate per 10\,m pixel & 64-dim unit vectors; annual 2017--2025+ & \textbf{CC-BY 4.0} (GEE, AWS, Source Coop) & \textbf{Primary fit.} Drop-in open layer for Modules A, B, and C offline builders. \\
+\textbf{Gemini Embedding 2} & Text, images, PDFs, audio, video (100+ langs) & 128--3,072 (MRL; rec.\ 768); 8,192 tokens & Gemini API / Vertex AI (\textasciitilde\$0.20/1M tok) & \textbf{High fit.} Multimodal search on \code{lead\_chips}, field logs, and Indonesian legal PDFs via Neon \code{pgvector}. \\
+\rowcolor{rowtint}
+\textbf{PDFM / PDI} & Maps POIs, busyness, Search, weather per S2 cell & 330-dim spatial embeddings & Commercial (Maps Platform / BigQuery) & \textbf{Excluded from core.} Proprietary terms conflict with AquiFair's reproducible public-data rule. \\
+\textbf{EmbeddingGemma} & Multilingual text (on-device open weights) & Compact 308M params (MRL) & Open weights (Gemma license) & \textbf{Future optional.} Only needed if an offline mobile inspector app is introduced. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================================
+\section[Architectural Fit]{Architectural Fit Within AquiFair}\label{sec:arch}
+% =====================================================================================
+
+AquiFair enforces a clean operational boundary documented in \fpath{apps/backend/README.md} and \fpath{docs/neraca-backend-report.md}: all heavy geospatial processing runs offline under \fpath{apps/backend/scripts/} and writes curated JSON/GeoJSON seed artifacts into \fpath{apps/backend/data/}. At request time, the FastAPI service is read-only over those seed files and maintains a single PostgreSQL write path (\code{lead\_feedback} on Neon, Singapore region). Integrating Google's embedding models preserves this separation cleanly rather than introducing brittle real-time GIS compute into Vercel serverless functions.
+
+Specifically, \textbf{AlphaEarth V1} belongs strictly in the \emph{offline builder tier}. Scripts pull precomputed 10\,m annual embedding tiles over Central Java (or new ASEAN basins), train lightweight scikit-learn classifiers or compute cosine change rasters, validate them on spatial hold-outs, and emit static seed files carrying explicit provenance metadata. Conversely, \textbf{Gemini Embedding 2} belongs in the \emph{application intelligence tier}: official regulatory PDFs and pre-rendered satellite chips are embedded once during seed build and stored as 768-dimensional vectors inside Neon PostgreSQL's native \code{pgvector} extension, while new inspector field notes, site photos, or audio memos are embedded asynchronously on \fpath{POST /api/v1/leads/{id}/feedback}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, scale=0.88, transform shape]
+  % Middle column first (anchors vertical layout cleanly with zero overlap)
+  \node[box, text width=45mm, minimum height=9mm] (ma) {\textbf{Module A Builder}\\{\scriptsize \code{build\_regency\_estimates.py}}\\{\scriptsize Uniform industrial area (35 reg.)}};
+  \node[box, text width=45mm, minimum height=9mm, below=3mm of ma] (mb) {\textbf{Module B Builder}\\{\scriptsize \code{build\_leads.py} + \code{V4/V5}}\\{\scriptsize Fused change + typology triage}};
+  \node[box, text width=45mm, minimum height=9mm, below=3mm of mb] (mc) {\textbf{Module C Checker}\\{\scriptsize \code{run\_checks.py} (\code{V7/V8})}\\{\scriptsize 200\,m pre-SPAM matching}};
+
+  \node[boxa, text width=45mm, minimum height=13mm, below=12mm of mc] (pg) {\textbf{Neon PostgreSQL + \code{pgvector}}\\[1pt]{\scriptsize Embedded \code{lead\_chips/*.png},}\\{\scriptsize \code{lead\_feedback}, legal PDFs}};
+
+  % Left column aligned to the two tiers
+  \node[boxg, text width=36mm, minimum height=14mm, left=10mm of mb] (ae) {\textbf{AlphaEarth V1}\\[1pt]{\scriptsize 64-dim @ 10\,m (CC-BY 4.0)}\\{\scriptsize 2017--2025 annual tiles}};
+  \node[boxa, text width=36mm, minimum height=13mm, left=10mm of pg] (ge) {\textbf{Gemini Embedding 2}\\[1pt]{\scriptsize Text, PNG, PDF, Audio}\\{\scriptsize 768-dim MRL (ID + EN)}};
+  \node[boxw, text width=36mm, minimum height=11mm, below=8mm of ge] (pdfm) {\textbf{PDFM / PDI (Excluded)}\\[1pt]{\scriptsize Proprietary Maps/Search}\\{\scriptsize Outside open-data core}};
+
+  % Right column aligned to the two tiers
+  \node[boxg, text width=35mm, minimum height=16mm, right=10mm of mb] (seed) {\textbf{Static Seed Store}\\[2pt]{\scriptsize \code{estimates.json}, \code{leads.json},}\\{\scriptsize \code{check\_results.json}}\\{\scriptsize Explicit provenance labels}};
+  \node[box, text width=35mm, minimum height=13mm, right=10mm of pg] (api) {\textbf{FastAPI + Next.js}\\[2pt]{\scriptsize Semantic similar-lead search,}\\{\scriptsize bilingual source Q\&A, maps}};
+
+  % Group boxes
+  \begin{scope}[on background layer]
+    \node[draw=green!60, fill=greensoft!35, rounded corners=3pt, fit=(ma)(mb)(mc)(seed), inner sep=5pt, label={[font=\sffamily\scriptsize\bfseries, text=green]above:Offline Geospatial Processing (Python)}] {};
+    \node[draw=accent!60, fill=accentsoft!35, rounded corners=3pt, fit=(pg)(api), inner sep=5pt, label={[font=\sffamily\scriptsize\bfseries, text=accent]below:Online Runtime Layer (Vercel + Neon)}] {};
+  \end{scope}
+
+  % Arrows
+  \draw[arr] (ae.east) -- ++(4mm,0) |- (ma.west);
+  \draw[arr] (ae.east) -- (mb.west);
+  \draw[arr] (ae.east) -- ++(4mm,0) |- (mc.west);
+  \draw[arr] (ma.east) -- ++(4mm,0) |- (seed.west);
+  \draw[arr] (mb.east) -- (seed.west);
+  \draw[arr] (mc.east) -- ++(4mm,0) |- (seed.west);
+  \draw[arr] (seed.south) -- (api.north);
+  \draw[arr] (ge.east) -- (pg.west);
+  \draw[arr] (pg.east) -- (api.west);
+  \draw[darr] (pdfm.east) -- ++(10mm,0) node[right, font=\sffamily\scriptsize, text=warm] {Do not integrate into core seed};
+\end{tikzpicture}
+\caption{Target integration architecture preserving AquiFair's strict split between offline open-data geospatial builders and the lightweight FastAPI/Neon online runtime.}
+\label{fig:arch}
+\end{figure}
+
+% =====================================================================================
+\section[Module A: Groundwater Accounts]{Module A: Closing the Provincial OSM Blind Spot}\label{sec:modA}
+% =====================================================================================
+
+Module~A (\emph{Groundwater Accounts}) compares official ESDM declared groundwater abstraction against estimated total use for all 35 regencies and cities (\emph{kabupaten/kota}) in Central Java across 2020--2023. While Kota Semarang benefits from the validated 16\,km volume split (\Tst, 27.9 / 43.8 / 54.7\Mmyr), the remaining 34 regencies rely on \code{regency\_model} (\Calc) in \fpath{apps/backend/scripts/build_regency_estimates.py}. That script estimates commercial and industrial pumping by multiplying each regency's OpenStreetMap \code{landuse=industrial} area by Kota Semarang's registered industrial intensity (15--25\Mmyr\ divided by Semarang's OSM industrial footprint), floored at the official declared volume.
+
+\begin{plain}
+Auditing \fpath{apps/backend/data/estimates.json} and \code{accounts.json} for 2023 exposes a severe structural blind spot: \textbf{24 of 35 regencies (68.6\%)} hit the declared-volume floor because volunteer OSM industrial polygons are sparsely mapped outside Kota Semarang. Those 24 floored regencies account for \textbf{111.59\Mmyr\ (79.7\%)} of Central Java's entire 140.04\Mmyr\ declared provincial abstraction---including all four largest groundwater-declaring regencies in the province: Kab.\ Kendal (20.90\Mmyr), Kab.\ Jepara (16.46\Mmyr), Kab.\ Kudus (14.43\Mmyr), and Kab.\ Semarang (12.14\Mmyr).
+\end{plain}
+
+As Figure~\ref{fig:osm_flooring} illustrates, the current model can detect a taxable business-well gap in only 11 regencies representing 20.3\% of declared volume. Major industrial corridors such as Kendal Industrial Park (KIK), Kudus's cigarette and paper manufacturing complexes, and the Ungaran--Bawen corridor in Kab.\ Semarang appear artificially ``gap-free'' solely because OSM contributors mapped industrial polygons more thoroughly in Kota Semarang than in neighboring regencies.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig1_osm_flooring.pdf}
+\caption{Empirical audit of Module~A's 2023 \code{regency\_model} from \code{apps/backend/data/estimates.json} and \code{accounts.json}. Left: top 12 Central Java regencies ranked by official 2023 declared groundwater volume, colored by whether sparse OSM \code{landuse=industrial} mapping forces the business-well estimate down to the declared floor. Right: provincial share of regencies (24/35) and declared volume (111.6 of 140.0\Mmyr, or 79.7\%) currently blind to business-well gap estimation.}
+\label{fig:osm_flooring}
+\end{figure}
+
+\subsection{How AlphaEarth V1 Solves Uniform Industrial-Area Mapping}
+
+AlphaEarth V1 eliminates volunteer mapping heterogeneity across administrative boundaries. Because the 64-dimensional 10\,m annual embeddings are computed identically across the entire planet from the same multi-sensor foundation model, an industrial park in Kendal, Kudus, or Pekalongan produces a consistent spectral-structural-radar fingerprint regardless of whether any OSM volunteer ever drew a polygon around it.
+
+The offline replacement for \code{industrial\_km2()} in \code{build\_regency\_estimates.py} requires minimal code and zero deep-learning training infrastructure. Verified industrial estates in Kota Semarang, Demak, and Kudus (cross-checked against OSM specific factory tags and high-resolution imagery) serve as positive training polygons, while residential, agricultural, forest, and water pixels serve as negatives. A regularized linear probe or \code{HistGradientBoostingClassifier} trained on the 64-dimensional annual vectors for 2020--2023 classifies industrial/commercial built footprint at 10\,m across all 35 regencies---and automatically tracks year-over-year industrial expansion (which static OSM snapshots cannot capture).
+
+Critically, this upgrade also unlocks AquiFair's \textbf{ASEAN scalability} roadmap (\fpath{apps/web/src/app/(app)/accounts/asean/page.tsx}). Extending Module~A to Jakarta, Bangkok, Ho Chi Minh City, or Manila no longer hinges on inconsistent national OSM industrial mapping quality; the same AlphaEarth feature extraction pipeline runs uniformly across every ASEAN delta basin.
+
+\begin{caution}
+Replacing OSM industrial area with an AlphaEarth-derived industrial footprint fixes \emph{denominator bias} across regencies, but it does \textbf{not} turn \code{regency\_model} into a validated volume estimator. Per Experiment~08 (\code{11-negative-results-and-lessons.md}), water intensity per km$^2$ varies sharply by industry mix (e.g., textiles and beverages versus dry assembly or furniture in Jepara). Outputs outside Kota Semarang must therefore remain explicitly labeled \Calc\ with wide intensity bands, and must never claim absolute volume transfer across ASEAN basins without a local declared or metered anchor.
+\end{caution}
+
+% =====================================================================================
+\section[Module B: Inspection Leads]{Module B: Harder Roof Detection and Unlocking the 65 Unknown Roofs}\label{sec:modB}
+% =====================================================================================
+
+Module~B (\emph{Inspection Leads}) identifies buildings $\geq$1,000\,m$^2$ constructed after the 2022 CAT Semarang--Demak conservation zone map, filters for water-using commercial/industrial classes inside critical or damaged zones (where no new well permit may be issued), and applies a kecamatan piped-coverage proxy for hotels, malls, and hospitals. Auditing \fpath{apps/backend/data/leads.json} reveals two severe bottlenecks where Google's embeddings deliver transformative gains.
+
+\subsection{Bottleneck 1: Optical Fragility and Post-Hoc Filtering Burden}
+
+In \code{build\_leads.py}, the roof detector trains a \code{HistGradientBoostingClassifier} on nine Sentinel-2 dry-season bands and spectral indices (B02, B03, B04, B08, B11, B12, NDVI, NDBI, MNDWI) across 2021--2026. Although the pixel classifier reaches 94.5\% accuracy and 98.9\% roof recall on the spatial hold-out (east of 440,000\,E), dry-season bare soil, reclaimed fill, and seasonal crop transitions routinely fool optical reflectance. As Figure~\ref{fig:leads_bottleneck}A demonstrates, out of \textbf{1,942} candidate patches flagged by the optical persistence rule, \textbf{1,435 patches (73.9\%)} had to be discarded by downstream rescue filters: 716 were already radar-bright buildings in 2022 (\code{radar\_building\_already\_in\_2022}), 558 lacked building double-bounce in 2026 (\code{radar\_not\_a\_building\_now}), 152 were elongated roads or runways, and 9 were existing Microsoft footprints or areas exceeding 25\,ha. Only 507 patches survived Filter~1.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig2_leads_bottleneck.pdf}
+\caption{Module~B empirical bottlenecks from \code{apps/backend/data/leads.json}. Panel~A: 73.9\% of raw Sentinel-2 candidates (1,435 of 1,942) must be removed by post-hoc Sentinel-1 radar and geometry filters. Panel~B: tagging coverage across surviving Filter~1 roofs (n = 507) and roofs inside critical/damaged ban zones (n = 90), where 65 roofs (72.2\%) lack any OSM or Overture Places class tag.}
+\label{fig:leads_bottleneck}
+\end{figure}
+
+AlphaEarth V1 directly addresses this sensor-fusion bottleneck. Every 10\,m embedding vector natively fuses full-year Sentinel-2 optical series, Sentinel-1 SAR backscatter geometry, Landsat history, and terrain elevation into a noise-suppressed 64-dimensional representation. Computing pixel-wise cosine distance $d_{t_0 \to t_1} = 1 - \mathbf{e}_{t_0} \cdot \mathbf{e}_{t_1}$ between the 2022 baseline and 2023--2025 layers isolates genuine structural conversion from seasonal soil-moisture shifts, while a 64-dim classifier distinguishes true pitched/flat roofs from bare fill without hand-crafted MGRS tile selection or orbit-specific SAS token loops (\code{fetch\_s2\_composites.py}, \code{fetch\_s1\_composites.py}).
+
+\textbf{Exact Temporal Overlap.} Checking the built years of all 507 surviving roofs in \code{leads.json} yields a critical operational finding (Figure~\ref{fig:spam_overlap}B): because \code{build\_leads.py} requires a roof to persist for at least two dry seasons through 2026 (\code{last\_allowed = 2025}), \textbf{100\% of current Filter~1 roofs}---151 built in 2023, 131 in 2024, and 225 in 2025, including all 65 untagged roofs inside critical/damaged zones (26 in 2023, 14 in 2024, 25 in 2025)---fall completely inside the currently published \textbf{2017--2025 AlphaEarth V1 annual catalog}. For real-time current-year persistence (2026 onward), a lightweight hybrid pipeline combines AlphaEarth's 2022--2025 embeddings with Sentinel-2/1 solely for the latest incomplete year.
+
+\subsection{Bottleneck 2: The 65 Untagged Roofs and Validation Power (V4 and V5)}
+
+The far larger operational gap in Module~B is Filter~2 (building use class). Brand-new factories, hotels, and shopping centers built in 2023--2025 often take years to appear in OpenStreetMap or Overture Places. Consequently, as Figure~\ref{fig:leads_bottleneck}B shows, \textbf{422 of 507 (83.2\%)} new roofs overall---and \textbf{65 of 90 (72.2\%)} new roofs inside critical/damaged conservation zones---receive \code{use\_class = "unknown"}. Only 22 roofs pass Filters~1--3 (20 factories, 1 mall, 1 hotel; 3 warehouses are excluded), shrinking to 20 leads after Filter~4.
+
+This severe attrition directly undermines Module~B's statistical validation in \fpath{apps/backend/data/validation.json}:
+\begin{itemize}
+  \item \textbf{Check V5 (Semarang permits)} \Fail: 25\% of the 20 leads lie within 250\,m of a permitted well versus 14\% for size-matched new buildings ($p = 0.153$). The effect direction is positive (+11 percentage points), but $n = 20$ lacks statistical power.
+  \item \textbf{Check V4 (Arizona retro test)} \Fail: 16.8\% of 1,094 new built patches got a new registered well within 500\,m versus 12.2\% for built-matched controls (ratio $1.38\times$, $p = 0.0001$). Because coarse IO land cover cannot distinguish water-intensive commercial/industrial sites from dry warehouses or suburban tracts, the ratio falls just short of the $1.50\times$ pass mark.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=4.5mm and 4.5mm, scale=0.89, transform shape]
+  \node[boxg, text width=31mm, minimum height=13mm] (s1) {\textbf{1. Fused Change}\\{\scriptsize AlphaEarth 2022--25}\\{\scriptsize cosine $\Delta$ + 64-d roof}\\{\scriptsize + S2/S1 2026 check}};
+  \node[box, text width=29mm, minimum height=13mm, right=of s1] (s2) {\textbf{2. Patch + Zone}\\{\scriptsize $\geq$1,000\,m$^2$, shape,}\\{\scriptsize 2022 CAT zones}\\{\scriptsize (\code{zones.geojson})}};
+  \node[boxa, text width=36mm, minimum height=13mm, right=of s2] (s3) {\textbf{3. Two-Stage Typology}\\{\scriptsize OSM/Overture (\Mea/\Wk)}\\{\scriptsize \emph{Fallback for 65 unknown:}}\\{\scriptsize AE few-shot + Gemini chip sim.}};
+  \node[boxm, text width=33mm, minimum height=13mm, right=of s3] (s4) {\textbf{4. Inspector Triage}\\{\scriptsize Ranked site-check queue}\\{\scriptsize Strict \Wk/\Calc\ badge}\\{\scriptsize Feeds \code{lead\_feedback} (V6)}};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4.south) -- ++(0,-6mm) -| node[pos=0.25, below, lab] {Confirmed factory/well feedback updates Gemini Embedding 2 visual query prototypes} (s3.south);
+\end{tikzpicture}
+\caption{Proposed hybrid Module~B pipeline: AlphaEarth V1 hardens change detection and provides few-shot building-use probabilities for the 65 \code{unknown} ban-zone roofs, while Gemini Embedding 2 enables human-in-the-loop visual similarity from confirmed inspector visits.}
+\label{fig:modB_pipe}
+\end{figure}
+
+Combining \textbf{AlphaEarth V1} and \textbf{Gemini Embedding 2} creates a disciplined two-stage triage workflow (Figure~\ref{fig:modB_pipe}):
+
+\textbf{Stage A --- Patch-Pooled AlphaEarth Typology Classifier.} Aggregate the 64-dimensional vectors (mean, 90th percentile, and 30\,m context ring) over labeled Semarang buildings across six classes (\code{factory}, \code{warehouse}, \code{hotel}, \code{mall}, \code{hospital}, \code{residential}). Because AlphaEarth captures roof geometry, loading-bay aprons, surrounding industrial fabric, and SAR double-bounce, a lightweight classifier can score the 65 \code{unknown} ban-zone roofs---and filter Arizona's 1,094 V4 patches to test whether excluding residential/warehouse builds lifts V4 above $1.50\times$.
+
+\textbf{Stage B --- Visual Similarity Search on \fpath{lead_chips/*.png} via Gemini Embedding 2.} Embed all 2022/2026 true-color satellite chips (\fpath{apps/backend/data/lead_chips/}) in Gemini Embedding 2. Whenever an ESDM inspector logs a confirmed violation in \code{lead\_feedback} (e.g., an unregistered borehole at a mid-size textile plant), the backend retrieves the most visually and structurally similar \code{unknown} chips inside critical/damaged zones as prioritized \emph{site-check} suggestions.
+
+\textbf{Provenance Integrity.} Model-predicted use classes must \emph{never} be promoted to \Mea. They remain segregated as \Wk\ or \Calc\ (with explicit probability and source ID \code{ALPHAEARTH-V1}), preserving the clean audit trail between verified leads and model-prioritized site checks.
+
+% =====================================================================================
+\section[Module C: Pipes \& Matching]{Module C: Sharper Control Matching in V7 and V8}\label{sec:modC}
+% =====================================================================================
+
+Module~C (\emph{Pipes Instead of Pumps}) ranks 22 blocks of 4\,km for piped-water expansion and evaluates whether the January 2024 opening of SPAM Semarang Barat (605\,L/s uptake, $\approx$19\Mmyr\ across Semarang Barat, Tugu, and Ngaliyan) measurably slowed land subsidence. In \fpath{apps/backend/scripts/run_checks.py}, both check \textbf{V7} (Semarang SPAM) and check \textbf{V8} (a positive control over five Arizona 4\,km blocks with $\geq$50\% metered pumping cuts) use a stratified difference-in-differences design with a spatial shift null.
+
+However, \code{quintile\_strata()} in \code{run\_checks.py} matches treated and control 200\,m cells using only 25 coarse bins (5$\times$5 quintiles of borehole \code{clay\_m} and WorldCover \code{wc\_built}). As Figure~\ref{fig:spam_overlap}A shows from \code{check\_results.json}, treated SPAM cells were sinking at an average of just \textbf{13.7\mmyr} in 2018--2022, whereas control cells averaged \textbf{66.0\mmyr}---nearly a fivefold baseline disparity. Unsurprisingly, V7 returned $\Delta = +5.88$\mmyr\ ($p = 0.948$) and V8 returned $\Delta = -0.68$\mmyr\ ($p = 0.476$), both \Fail.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig3_spam_and_overlap.pdf}
+\caption{Left (Panel~A): severe pre-treatment subsidence mismatch in check~V7 (\code{check\_results.json}), where SPAM-served cells averaged 13.7\mmyr\ versus 66.0\mmyr\ for controls under coarse 5$\times$5 \code{(clay\_m, wc\_built)} strata. Right (Panel~B): built-year distribution of all 507 Module~B roofs from \code{leads.json}, showing 100\% overlap with the currently published 2017--2025 AlphaEarth V1 annual catalog.}
+\label{fig:spam_overlap}
+\end{figure}
+
+\textbf{Embedding-Based Propensity and Mahalanobis Matching.} Because AlphaEarth V1 embeddings are linearly composable, averaging the 64-dimensional vectors from 2018--2022 onto the 200\,m InSAR grid yields a rich pre-treatment landscape signature capturing urban density, coastal proximity, industrial morphology, moisture regime, and recent land conversion. Matching each treated cell in Semarang Barat, Tugu, and Ngaliyan (and in Arizona's five cut blocks) to control cells with similar \code{clay\_m}, pre-treatment subsidence trend, and 2018--2022 AlphaEarth cosine similarity dramatically tightens counterfactual balance while keeping the identical spatial shift-null framework.
+
+\begin{caution}
+Better matching reduces spatial confounder variance, but it cannot override subsurface physics. As derived in \fpath{docs/groundwater-audit-latex-v2/tex/02-method.tex}, thick aquitard clay layers drain slowly with characteristic adjustment time $\tau = (b'/2)^2 S'_s / K'_v$ spanning years to decades. Even under ideal control matching, a pumping reduction that began in January 2024 may remain undetectable in 2023--2026 InSAR averages. Any re-specification of V7/V8 using AlphaEarth matching must therefore be pre-registered \emph{first} on the Arizona positive control (V8) before touching Semarang.
+\end{caution}
+
+% =====================================================================================
+\section[Multimodal Evidence \& Policy]{Multimodal Field Evidence \& Bilingual Policy Retrieval}\label{sec:gemini}
+% =====================================================================================
+
+Beyond offline raster analytics, AquiFair is a multi-role governance tool serving regulators (Bapenda, DPRD), inspectors (Dinas ESDM), and planners (PDAM, Bappeda). Today, inspectors can only record structured text feedback in PostgreSQL, and users looking up the legal or scientific basis behind a number must manually read the 31-entry register in \code{sources.json} or open raw Indonesian statutory PDFs.
+
+\textbf{Gemini Embedding 2} paired with \textbf{Neon PostgreSQL + \code{pgvector}} unlocks two high-value application capabilities with minimal engineering overhead and negligible cost:
+
+\textbf{1. Zero-Glue Multimodal Field Evidence Log.} Inspectors visiting Semarang or Demak sites naturally collect mixed media: smartphone photographs of wellheads or cooling towers, brief voice memos in Bahasa Indonesia or Javanese, scanned water-meter receipts, and permit letters. Because Gemini Embedding 2 encodes images, audio ($\approx$25 tokens/s), PDFs, and text directly into one unified vector space, the FastAPI backend can embed uploaded field artifacts alongside the site's 2022/2026 Sentinel-2 chips—requiring \emph{no} separate OCR engine, speech-to-text pipeline, or vision-captioning chain. An inspector or supervisor can query in plain Indonesian or English (e.g., \emph{``pabrik tekstil dekat pelabuhan dengan sumur bor tanpa meteran''} or \emph{``factories with large cooling roofs near Tanjung Emas''}) and retrieve matching leads, chips, and field photos instantaneously.
+
+\textbf{2. Native-PDF Regulatory and Provenance Search.} Official Central Java regulations—notably \emph{Pergub Jateng 7/2025} (NPA tariff annexes), \emph{Perda Kota Semarang 4/2024} (PDAM sales and registered abstraction), \emph{Permen ESDM 31/2018}, and the \emph{2022 CAT Semarang--Demak conservation zone PDF}—rely heavily on multi-column tables and embedded map legends that standard PDF text extractors mangle. Indexing individual pages of these public PDFs natively with Gemini Embedding 2 preserves layout and tabular semantics. In the \code{/methods} and \code{/accounts/[id]} views, every provenance badge can support semantic search that returns the exact source ID (\code{sources.json}), page number, and verifiable excerpt—avoiding generative hallucination entirely because retrieval returns grounded primary documents rather than free-form LLM guesses.
+
+\textbf{Storage and Cost Economics.} Using Matryoshka truncation to \textbf{768 dimensions} (float32 = 3\,KB per vector; halfvec = 1.5\,KB), indexing all 1,014 lead chips (507 leads $\times$ 2 years), $\approx$300 pages of regulatory/method PDFs, and 1,000 field-visit notes consumes under \textbf{8\,MB} in Neon PostgreSQL and costs under \textbf{\$0.25 total} in one-time Gemini API embedding fees at \$0.20 per million input tokens.
+
+% =====================================================================================
+\section[Scientific Guardrails]{Scientific Guardrails: What Embeddings Will Not Solve}\label{sec:guardrails}
+% =====================================================================================
+
+AquiFair's credibility in the ASEAN Geospatial Challenge rests on scientific honesty—especially its willingness to publish failed tests (\code{11-negative-results-and-lessons.md}). Integrating modern Google embeddings must reinforce, never dilute, those boundaries.
+
+\begin{table}[htbp]
+\centering
+\caption{Impact assessment across AquiFair's eight validation checks (V1--V8) and established physical limits.}
+\label{tab:validation}
+\small
+\begin{tabularx}{\linewidth}{@{}L{12mm}L{26mm}L{15mm}L{24mm}Y@{}}
+\toprule
+\textbf{Check} & \textbf{Scope} & \textbf{Current} & \textbf{Embedding Impact} & \textbf{Mechanism \& Scientific Limit} \\
+\midrule
+\rowcolor{rowtint}
+\textbf{V1} & Billing check (Mod.\ A) & \Pass & None needed & Pure fiscal arithmetic (realized tax / declared volume); no satellite model needed. \\
+\textbf{V2} & 16\,km volume split (Mod.\ A) & \Pass & Indirect / cautious & AlphaEarth could improve demand covariates, but V2 already passes within 1.5$\times$; do not overfit. \\
+\rowcolor{rowtint}
+\textbf{V3} & Sinking map repeatability & \Pass & None & Physical InSAR phase measurement (Sentinel-1 LiCSAR); embeddings cannot replace interferometry. \\
+\textbf{V4} & Arizona retro leads (Mod.\ B) & \Fail\ (1.38$\times$) & \textbf{High potential} & AlphaEarth building-use classifier can remove residential/warehouse noise from the 1,094 patches and re-test against 1.5$\times$. \\
+\rowcolor{rowtint}
+\textbf{V5} & Semarang permits (Mod.\ B) & \Fail\ ($p$=0.153) & \textbf{High potential} & Triaging the 65 \code{unknown} ban-zone roofs increases sample size $n$ substantially (from 20), improving statistical power. \\
+\textbf{V6} & Field hit rate (Mod.\ B) & \Wait & \textbf{High potential} & Gemini Embedding 2 visual similarity prioritizes highest-likelihood sites as field visits accumulate. \\
+\rowcolor{rowtint}
+\textbf{V7} & SPAM Semarang DiD (Mod.\ C) & \Fail\ ($p$=0.948) & \textbf{Moderate / bounded} & AlphaEarth 2018--22 matching tightens baseline balance, but cannot eliminate multi-year clay lag $\tau$. \\
+\textbf{V8} & Arizona positive control & \Fail\ ($p$=0.476) & \textbf{Moderate / bounded} & Essential pre-registered testbed: only adopt AlphaEarth matching for V7 if it first enables V8 to detect metered cuts. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three hard negative-result guardrails remain invariant after embedding integration:
+
+\textbf{1. Surface Embeddings Cannot Image Confined Aquifers.} Experiments~13 and~14 proved that registered deep wells in Semarang sit on ground sinking \emph{slower} than built-matched controls (35.9 vs.\ 48.5\mmyr, $p = 0.98$), and that soft-clay thickness explains $\approx$80\% of the spatial sinking pattern ($R^2 = 0.85$ in 8\,km block CV). AlphaEarth observes surface reflectance, canopy, urban structure, and shallow radar backscatter—it cannot observe deep confined-aquifer head drawdown beneath 30--100\,m of clay. Embeddings must therefore never be marketed as an ``AI underground well detector.''
+
+\textbf{2. Cross-Basin Pumping Ratios Still Do Not Transfer.} Experiment~08 established an 11$\times$ disparity in subsidence-per-pumped-volume ratios between Arizona (0.2--3\%) and Houston ($\approx$28\%), causing cross-site volume predictions to err by factors of 5--27$\times$. AlphaEarth standardizes surface land-use proxies across ASEAN cities, but local declared totals or metered calibration remain mandatory for any absolute volume claim.
+
+\textbf{3. Reject Proprietary Black-Box Layers in Core Accounts.} While Google's \textbf{PDFM / PDI} embeddings could theoretically super-resolve BPS statistics onto the 22 four-kilometer pipe blocks in Module~C (\code{build\_pipe\_cells.py}), its proprietary Google Maps Platform terms break reproducibility for public agencies (Dinas ESDM, Bappeda) and violate AGC's open-data ethos. Core geospatial pipelines should standardize exclusively on \textbf{CC-BY 4.0 AlphaEarth V1}.
+
+% =====================================================================================
+\section[Experimental Roadmap]{Pre-Registered Experimental Roadmap}\label{sec:roadmap}
+% =====================================================================================
+
+Following AquiFair's research protocol (\fpath{apps/backend/scripts/prereg_v5_v7_v8.md}), no embedding-backed layer should enter production \fpath{apps/backend/data/} until it beats the current baseline on a pre-registered spatial hold-out or benchmark. Below are three concrete, low-cost spikes ordered by scientific and competition impact.
+
+\begin{spikebox}{Spike 1 (Priority 1): AlphaEarth V1 Benchmark for Module B Detection \& Typology}
+\textbf{Objective:} Test whether 64-dim AlphaEarth V1 annual embeddings (2022--2025) outperform the 9-band Sentinel-2 detector and accurately classify building typology to triage the 65 \code{unknown} ban-zone roofs.\\
+\textbf{Method:} Pull \fpath{GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL} (2022--2025) over the exact Semarang UTM 49S grid (\code{415000--465000\,E, 9215000--9245000\,N}). Train on the identical spatial hold-out used in \code{build\_leads.py} (west of 440,000\,E; test east of it). In parallel, run 5-fold spatial-block CV on labeled OSM buildings (\code{factory} vs.\ \code{warehouse} vs.\ \code{hotel/mall/hospital} vs.\ \code{residential}).\\
+\textbf{Pass Criteria:} (a) Roof hold-out accuracy $>$94.5\% with at least 40\% fewer post-hoc radar drops than the current 1,274 Sentinel-1 drops; (b) Macro-F1 $\geq$0.75 distinguishing water-using classes from warehouses/residential. If passed, run pre-registered V4 (Arizona) and V5 (Semarang) re-checks.\\
+\textbf{Estimated Effort \& Cost:} 2--3 days offline Python (GEE or AWS COG pull); \$0 API cost.
+\end{spikebox}
+
+\vspace{2mm}
+\begin{spikebox}{Spike 2 (Priority 2): Uniform 35-Regency Industrial Footprint for Module A}
+\textbf{Objective:} Eliminate the OSM under-mapping blind spot affecting 24 of 35 regencies (79.7\% of Central Java's declared groundwater abstraction).\\
+\textbf{Method:} Extract 2020--2023 AlphaEarth V1 tiles over all 35 Central Java regencies, train an industrial-footprint classifier on verified industrial zones across three diverse regencies (Semarang, Kudus, Cilacap), and validate via leave-one-regency-out cross-validation against manually audited 100-point random samples in floored regencies (Kendal, Jepara, Kab.\ Semarang).\\
+\textbf{Pass Criteria:} Leave-one-regency-out precision/recall $\geq$0.80 on industrial land area, and monotonic correlation with official ESDM declared abstraction across the 35 regencies exceeding OSM's correlation.\\
+\textbf{Estimated Effort \& Cost:} 2--3 days offline Python; \$0 API cost (CC-BY 4.0).
+\end{spikebox}
+
+\vspace{2mm}
+\begin{spikebox}{Spike 3 (Priority 3): Gemini Embedding 2 + Neon \code{pgvector} Multimodal Prototype}
+\textbf{Objective:} Add visual similar-lead triage (\code{lead\_chips/*.png}) and bilingual Indonesian/English source retrieval over official regulatory PDFs without altering core account math.\\
+\textbf{Method:} Enable \code{pgvector} in Neon PostgreSQL via an Alembic migration; embed the 1,014 lead chips and the core legal/method PDFs (\emph{Pergub 7/2025}, \emph{Perda 4/2024}, \emph{Permen ESDM 31/2018}, \emph{NERACA App Guide}) at 768 dimensions via \code{gemini-embedding-2}; expose two read-only endpoints (\code{GET /leads/\{id\}/similar} and \code{GET /sources/search}).\\
+\textbf{Pass Criteria:} Top-5 retrieval recall $\geq$0.85 on a 25-question bilingual (Indonesian + English) regulatory evaluation set, median query latency $<$150\,ms on Neon Singapore, and zero ungrounded citations.\\
+\textbf{Estimated Effort \& Cost:} 2 days FastAPI + Next.js integration; $<$\$1 total API cost.
+\end{spikebox}
+
+\begin{inshort}
+Integrating \textbf{AlphaEarth V1 (CC-BY 4.0)} for offline geospatial inference in Modules~A, B, and~C, alongside \textbf{Gemini Embedding 2 + Neon \code{pgvector}} for multimodal field evidence and bilingual legal provenance retrieval, directly targets AquiFair's three sharpest empirical bottlenecks while staying 100\% faithful to its open-data, provenance-first, and pre-registered scientific standards.
+\end{inshort}
+
+% =====================================================================================
+\section*{References and Primary Sources}
+\addcontentsline{toc}{section}{References and Primary Sources}
+% =====================================================================================
+\small
+\begin{enumerate}
+  \item Google DeepMind (2025--2026). \emph{AlphaEarth Foundations and Satellite Embedding V1 Annual Dataset (\fpath{GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL}, CC-BY 4.0)}. Google Earth Engine Data Catalog and AWS Open Data Registry.
+  \item Google DeepMind \& Google AI for Developers (March--April 2026). \emph{Gemini Embedding 2 (\fpath{gemini-embedding-2}): Natively Multimodal Embeddings with Matryoshka Representation Learning}. Gemini API Documentation.
+  \item Google Research (2024--2026). \emph{General Geospatial Inference with a Population Dynamics Foundation Model (PDFM)}, arXiv:2411.07207; commercialized as Google Maps Platform Population Dynamics Insights (PDI).
+  \item Google (September 2025). \emph{EmbeddingGemma: Compact 308M On-Device Open Embedding Model}. Google Developers Blog.
+  \item AquiFair / NERACA Project Repository (November 2026). Live seed artifacts and offline scripts: \fpath{apps/backend/data/estimates.json}, \fpath{accounts.json}, \fpath{leads.json}, \fpath{validation.json}, \fpath{check_results.json}, \fpath{sources.json}; \fpath{apps/backend/scripts/build_regency_estimates.py}, \fpath{build_leads.py}, \fpath{run_checks.py}.
+  \item AquiFair / NERACA Research Archive (November 2026). \emph{Experiments Log 00--15} (\fpath{docs/groundwater-audit-latex-v2/experiments/11-negative-results-and-lessons.md}, \fpath{15-app-pivot-a-b-c.md}) and \emph{Methodology Report} (\fpath{tex/02-method.tex}).
+\end{enumerate}
+
+\end{document}
