@@ -15,6 +15,8 @@ setWorkerUrl("/maplibre-gl-worker.mjs");
 
 type Props = {
   data: RegionFeatureCollection | null;
+  /** The boundaries request failed; the page shows the reason and a retry. */
+  failed?: boolean;
   fills: Record<string, string>;
   selectedId?: string | null;
   onSelect?: (regionId: string) => void;
@@ -66,6 +68,7 @@ function styledData(data: RegionFeatureCollection, fills: Record<string, string>
 
 export function RegionMap({
   data,
+  failed = false,
   fills,
   selectedId,
   onSelect,
@@ -108,7 +111,7 @@ export function RegionMap({
     map.setPaintProperty("regions-line", "line-color", [
       "case",
       ["==", ["get", "region_id"], selected],
-      "#14202b",
+      "#0b1f4b",
       "#ffffff",
     ]);
     map.setPaintProperty("regions-line", "line-width", [
@@ -130,13 +133,15 @@ export function RegionMap({
           {
             id: "background",
             type: "background",
-            paint: { "background-color": "#d7e6f2" },
+            paint: { "background-color": "#cfe0f0" },
           },
         ],
       },
       center: [110.2, -7.0],
       zoom: 6.6,
       attributionControl: false,
+      // on phones the map sits in a scrolling page: one finger scrolls, two move the map
+      cooperativeGestures: window.matchMedia("(width < 48rem)").matches,
       interactive: true,
     });
     mapRef.current = map;
@@ -230,8 +235,8 @@ export function RegionMap({
     <div className={cn("relative h-full w-full overflow-hidden bg-sea", className)}>
       <div ref={containerRef} className="h-full w-full" />
       {!data && (
-        <div className="absolute inset-0 flex items-center justify-center text-[12px] text-ink-2">
-          Loading boundaries…
+        <div className="absolute inset-0 flex items-center justify-center text-[15px] text-ink-2">
+          {failed ? "No boundaries to show" : "Loading boundaries…"}
         </div>
       )}
     </div>
