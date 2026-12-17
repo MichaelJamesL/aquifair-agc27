@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
 # Installed as /opt/aquifair/bin/deploy (root owned) and run by the CI key as its forced command.
-# Fetches the release that CI built (api/, web/), switches to it, and switches back if it is not healthy.
-# The GitHub token for the download comes on stdin.
+# Fetches one commit of the public repo, builds it, switches to it, and switches back if it is not healthy.
 set -euo pipefail
 
-[[ ${SSH_ORIGINAL_COMMAND:-} =~ ^([0-9a-f]{40})\ ([0-9]{1,20})$ ]] || { echo "usage: <commit sha> <artifact id> < token" >&2; exit 2; }
-sha="${BASH_REMATCH[1]}"
-artifact="${BASH_REMATCH[2]}"
-read -r token
+sha="${SSH_ORIGINAL_COMMAND:-}"
+[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "usage: <40-character commit sha>" >&2; exit 2; }
 
 root=/opt/aquifair
-export PATH="$root/bin:/usr/bin:/bin" UV_PYTHON=/usr/bin/python3.12
+export PATH="$root/bin:$root/node/bin:/usr/bin:/bin" UV_PYTHON=/usr/bin/python3.12
 exec 9> "$root/releases/.lock"
 flock 9
 
@@ -20,12 +17,20 @@ mkdir "$release"
 trap '[[ $(readlink "$root/current") == "$release" ]] || rm -rf "$release"' EXIT
 
 cd "$release"
-printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -fsSL --retry 3 -K - -o bundle.zip \
-  "https://api.github.com/repos/MichaelJamesL/aquifair-agc27/actions/artifacts/$artifact/zip"
-python3 -m zipfile -e bundle.zip .
-tar xzf release.tgz
-rm bundle.zip release.tgz
-cd api
+curl -fsSL --retry 3 "https://codeload.github.com/MichaelJamesL/aquifair-agc27/tar.gz/$sha" |
+  tar xz --strip-components=1 --wildcards '*/apps/backend' '*/apps/web'
+
+cd "$release/apps/web"
+export NEXT_PUBLIC_API_URL=https://aquifair-staging.michaeliman.xyz/api/v1 NEXT_TELEMETRY_DISABLED=1
+npm ci --no-audit --no-fund --loglevel=error
+npm run build
+cp -r .next/static .next/standalone/.next/static
+cp -r public .next/standalone/public
+mv .next/standalone "$release/web"
+mv "$release/apps/backend" "$release/api"
+rm -rf "$release/apps"
+
+cd "$release/api"
 uv sync --frozen --no-dev --quiet
 set -a
 # shellcheck source=/dev/null
