@@ -3,6 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+from neraca.domain.enums import ProvenanceLabel
 from neraca.repositories.seed import SeedStore
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -60,3 +63,35 @@ def test_no_synthetic_records_are_marked_available() -> None:
 def test_all_seed_files_are_valid_json() -> None:
     for path in sorted(DATA_DIR.glob("*.json")):
         json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_ground_keeps_gaps_and_rising_cells() -> None:
+    ground = SeedStore(DATA_DIR).ground
+    land = [height is not None for height in ground.height_m]
+    assert [period.key for period in ground.periods] == ["2014_17", "2018_22", "2023_26"]
+    for period in ground.periods:
+        rates = [rate for rate, on_land in zip(period.mm_yr, land, strict=True) if on_land]
+        missing = sum(rate is None for rate in rates) / len(rates)
+        assert missing == pytest.approx(period.missing_share, abs=1e-4)
+        assert 0.2 < missing < 0.28  # not filled from neighbours
+        assert min(rate for rate in rates if rate is not None) < 0  # not clamped at zero
+    for values in (ground.clay_m, ground.zone, *(period.mm_yr for period in ground.periods)):
+        assert all(value is None for value, on_land in zip(values, land, strict=True) if not on_land)
+
+
+def test_ground_clay_is_labelled_as_an_estimate() -> None:
+    ground = SeedStore(DATA_DIR).ground
+    assert ground.layers.clay.label is ProvenanceLabel.CALCULATED
+    assert ground.layers.sinking.label is ProvenanceLabel.MEASURED
+    assert len(ground.boreholes) == 6
+    clay = [value for value in ground.clay_m if value is not None]
+    assert max(clay) <= max(hole.clay_m for hole in ground.boreholes)
+
+
+def test_ground_height_has_no_missing_cells_stored_as_zero() -> None:
+    """The research bundle held height 0 where the radar had no reading, which put deep clay under hills."""
+    ground = SeedStore(DATA_DIR).ground
+    heights = [height for height in ground.height_m if height is not None]
+    assert sum(height == 0 for height in heights) / len(heights) < 0.02
+    for height, clay in zip(ground.height_m, ground.clay_m, strict=True):
+        assert height is None or height < 26 or clay == 0
