@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Check, Info } from "lucide-react";
-import { Badge, Button, Card, cn, type BadgeTone } from "@/components/neraca/ui";
+import { ArrowRight } from "lucide-react";
+import { Badge, Card, RangeBar, cn, type BadgeTone } from "@/components/neraca/ui";
 
 type CityRow = {
   name: string;
@@ -37,7 +37,7 @@ const CITIES: CityRow[] = [
     policy:
       "Governor Regulation 93/2021: no groundwater for large buildings in 9 zones and 12 road segments from 1 Aug 2023",
     status: "Waiting for data",
-    tone: "amber",
+    tone: "gray",
     note: "Account opens when totals are found",
   },
   {
@@ -77,9 +77,9 @@ const CITIES: CityRow[] = [
 ];
 
 const HCMC_BARS = [
-  { label: "Before", value: "716,581", width: 100, colour: "bg-navy-800" },
-  { label: "End 2024", value: "252,528", width: 35.24, colour: "bg-blue-700" },
-  { label: "Target", value: "100,000", width: 13.95, colour: "bg-blue-400" },
+  { label: "Before", value: 716581 },
+  { label: "End 2024", value: 252528 },
+  { label: "Target", value: 100000, target: true },
 ];
 
 const BANGKOK_POINTS = [
@@ -89,143 +89,122 @@ const BANGKOK_POINTS = [
   "The gaps were enforcement and household wells, where groundwater stayed cheaper.",
 ];
 
+const COLUMNS = [
+  { key: "sinking", label: "Sinking data" },
+  { key: "declared", label: "Declared abstraction" },
+  { key: "piped", label: "Piped-water" },
+  { key: "policy", label: "Policy hook" },
+] as const;
+
+/** Below lg a table row becomes a block and each cell prints its column name above its text. */
+const CELL =
+  "lg:px-3 lg:py-5 max-lg:block max-lg:before:block max-lg:before:text-[14px] max-lg:before:font-semibold max-lg:before:text-ink max-lg:before:content-[attr(data-label)]";
+
 export default function AseanComparisonPage() {
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-10 py-8">
-      <div className="flex items-start justify-between gap-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
+      <div className="flex flex-col items-start gap-4 lg:flex-row lg:justify-between lg:gap-8">
         <div>
-          <h1 className="font-display text-[32px] font-semibold leading-10 tracking-[-0.4px] text-ink">
+          <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
             The same account, other cities
           </h1>
-          <p className="mt-2 max-w-[880px] text-[13px] leading-[20px] text-ink-2">
-            Sinking is measurable everywhere with free radar. What limits the account is whether
-            a city publishes its declared abstraction. Central Java is the full case; other cities
-            appear where totals exist.
+          <p className="mt-1 max-w-[75ch] text-pretty text-[16px] leading-6 text-ink-2">
+            Sinking is measurable everywhere with free radar. What limits the account is whether a city publishes its
+            declared abstraction. Central Java is the full case; other cities appear where totals exist.
           </p>
         </div>
-        <Link href="/accounts" className="mt-1 shrink-0">
-          <Button variant="secondary" size="md" icon={<ArrowRight size={15} />}>
-            Open Central Java accounts
-          </Button>
+        <Link
+          href="/accounts"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-bg"
+        >
+          Open Central Java accounts <ArrowRight size={17} />
         </Link>
       </div>
 
-      <div className="mt-7 overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="grid grid-cols-[1fr_1.05fr_1.35fr_1.15fr_1.35fr_1fr] gap-5 border-b border-line bg-bg px-5 py-2.5 font-mono text-[10px] leading-4 tracking-[0.6px] text-ink-3">
-          <span>CITY</span>
-          <span>SINKING DATA</span>
-          <span>DECLARED ABSTRACTION</span>
-          <span>PIPED-WATER</span>
-          <span>POLICY HOOK</span>
-          <span>IN THE APP</span>
-        </div>
-
-        {CITIES.map((city) => (
-          <div
-            key={city.name}
-            className="grid grid-cols-[1fr_1.05fr_1.35fr_1.15fr_1.35fr_1fr] gap-5 border-b border-line px-5 py-5 transition-colors last:border-b-0 hover:bg-bg/50"
-          >
-            <div>
-              <p className="text-[15px] font-semibold leading-5 text-ink">{city.name}</p>
-              <p className="mt-0.5 text-[12px] leading-4 text-ink-3">{city.sub}</p>
-            </div>
-
-            <p className="text-[13px] leading-[19px] text-ink-2">{city.sinking}</p>
-
-            <p
-              className={cn(
-                "text-[13px] leading-[19px]",
-                city.declared === "Source pending" ? "text-ink-3" : "text-ink-2",
-              )}
-            >
-              {city.declared}
-            </p>
-
-            <p
-              className={cn(
-                "text-[13px] leading-[19px]",
-                city.piped === "Source pending" ? "text-ink-3" : "text-ink-2",
-              )}
-            >
-              {city.piped}
-            </p>
-
-            <p
-              className={cn(
-                "text-[13px] leading-[19px]",
-                city.policy === "Source pending" ? "text-ink-3" : "text-ink-2",
-              )}
-            >
-              {city.policy}
-            </p>
-
-            <div>
-              <Badge tone={city.tone} dot>
-                {city.status}
-              </Badge>
-              <p className="mt-1.5 text-[12px] leading-[17px] text-ink-2">{city.note}</p>
-              {city.link && (
-                <Link
-                  href="/accounts"
-                  className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-blue-700 hover:text-primary-hover"
-                >
-                  Open accounts <ArrowRight size={13} />
-                </Link>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 items-stretch gap-5">
-        <Card>
-          <h2 className="text-[16px] font-semibold leading-5 text-ink">
-            Ho Chi Minh City: extraction, m³ per day
-          </h2>
-
-          <div className="mt-6 space-y-3">
-            {HCMC_BARS.map((bar) => (
-              <div
-                key={bar.label}
-                className="grid grid-cols-[64px_minmax(0,1fr)_74px] items-center gap-3"
+      <Card padded={false} className="mt-6">
+        <table className="w-full text-[15px] leading-[22px] max-lg:block lg:table-fixed">
+          <thead className="max-lg:hidden">
+            <tr className="border-b border-line-strong text-left text-[14px] text-ink-3">
+              <th className="w-[15%] py-3 pl-5 pr-3 font-semibold">City</th>
+              {COLUMNS.map((column) => (
+                <th key={column.key} className="px-3 py-3 font-semibold">
+                  {column.label}
+                </th>
+              ))}
+              <th className="w-[19%] py-3 pl-3 pr-5 font-semibold">In the app</th>
+            </tr>
+          </thead>
+          <tbody className="max-lg:block">
+            {CITIES.map((city) => (
+              <tr
+                key={city.name}
+                className="border-b border-line align-top last:border-b-0 max-lg:grid max-lg:gap-x-8 max-lg:gap-y-3 max-lg:p-4 md:max-lg:grid-cols-2 md:max-lg:p-5"
               >
-                <span className="text-[12px] leading-4 text-ink-2">{bar.label}</span>
-                <div className="h-2 overflow-hidden rounded-full bg-subtle">
-                  <div
-                    className={cn("h-full rounded-full", bar.colour)}
-                    style={{ width: `${bar.width}%` }}
+                <th scope="row" className="text-left font-normal md:max-lg:col-span-2 lg:py-5 lg:pl-5 lg:pr-3">
+                  <span className="block text-[18px] font-semibold leading-6 text-ink">{city.name}</span>
+                  <span className="block text-[14px] leading-5 text-ink-3">{city.sub}</span>
+                </th>
+                {COLUMNS.map((column) => (
+                  <td
+                    key={column.key}
+                    data-label={column.label}
+                    className={cn(CELL, city[column.key] === "Source pending" ? "text-ink-3" : "text-ink-2")}
+                  >
+                    {city[column.key]}
+                  </td>
+                ))}
+                <td data-label="In the app" className={cn(CELL, "md:max-lg:col-span-2 lg:pr-5")}>
+                  <Badge tone={city.tone} className="max-lg:mt-1">
+                    {city.status}
+                  </Badge>
+                  <p className="mt-1.5 text-[14px] leading-5 text-ink-2">{city.note}</p>
+                  {city.link && (
+                    <Link
+                      href="/accounts"
+                      className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline max-lg:-mb-2"
+                    >
+                      Open accounts <ArrowRight size={17} />
+                    </Link>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <section>
+          <h2 className="text-[20px] font-semibold leading-6 text-ink">Ho Chi Minh City: extraction, m³ per day</h2>
+          <dl className="mt-4 space-y-3">
+            {HCMC_BARS.map((bar) => (
+              <div key={bar.label} className="grid grid-cols-[68px_minmax(0,1fr)_64px] items-center gap-3">
+                <dt className="text-ink-2">{bar.label}</dt>
+                <dd className="contents">
+                  <RangeBar
+                    low={bar.value}
+                    high={bar.value}
+                    ceiling={HCMC_BARS[0].value}
+                    className={cn("h-3", bar.target ? "[&>div]:bg-line-strong" : "[&>div]:bg-navy-900")}
                   />
-                </div>
-                <span className="text-right font-mono text-[11px] leading-4 text-ink-2">
-                  {bar.value}
-                </span>
+                  <span className="text-right font-semibold text-ink">{bar.value.toLocaleString("en-US")}</span>
+                </dd>
               </div>
             ))}
-          </div>
-
-          <p className="mt-5 text-[11px] leading-[16px] text-ink-3">
+          </dl>
+          <p className="mt-4 text-[14px] leading-5 text-ink-3">
             Source: Tuoi Tre. SAWACO sealed wells as piped supply reached them.
           </p>
-        </Card>
+        </section>
 
-        <section className="rounded-xl border border-blue-200 bg-blue-50 p-5">
-          <div className="flex items-center gap-2">
-            <span className="flex size-5 items-center justify-center rounded bg-blue-700 text-white">
-              <Info size={12} />
-            </span>
-            <h2 className="text-[15px] font-semibold leading-5 text-ink">What Bangkok shows</h2>
-          </div>
-
-          <ul className="mt-4 space-y-2.5">
+        <section>
+          <h2 className="text-[20px] font-semibold leading-6 text-ink">What Bangkok shows</h2>
+          <ul className="mt-4 max-w-[70ch] list-disc space-y-2 pl-5 text-ink-2 marker:text-ink-3">
             {BANGKOK_POINTS.map((point) => (
-              <li key={point} className="flex gap-2 text-[13px] leading-[19px] text-ink-2">
-                <Check size={14} className="mt-[3px] shrink-0 text-blue-700" strokeWidth={2.4} />
-                <span>{point}</span>
-              </li>
+              <li key={point}>{point}</li>
             ))}
           </ul>
-
-          <p className="mt-5 text-[11px] leading-[16px] text-ink-3">
+          <p className="mt-4 text-[14px] leading-5 text-ink-3">
             Sources: Mekong–US Partnership 2020, IGES 2009, World Bank GW-MATE.
           </p>
         </section>

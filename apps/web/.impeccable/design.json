@@ -1,0 +1,711 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T18:53:31Z",
+  "title": "Design System: AquiFair",
+  "extensions": {
+    "colorMeta": {
+      "navy-900": {
+        "role": "primary",
+        "displayName": "Sign Navy",
+        "canonical": "#0b1f4b",
+        "tonalRamp": [
+          "oklch(15% 0.039 263)",
+          "oklch(27% 0.060 263)",
+          "oklch(38% 0.082 263)",
+          "oklch(50% 0.086 263)",
+          "oklch(61% 0.077 263)",
+          "oklch(73% 0.056 263)",
+          "oklch(84% 0.034 263)",
+          "oklch(95% 0.017 263)"
+        ]
+      },
+      "navy-800": {
+        "role": "primary",
+        "displayName": "Sign Navy, hover",
+        "canonical": "#17326e",
+        "tonalRamp": [
+          "oklch(15% 0.049 263)",
+          "oklch(27% 0.077 263)",
+          "oklch(38% 0.104 263)",
+          "oklch(50% 0.110 263)",
+          "oklch(61% 0.099 263)",
+          "oklch(73% 0.071 263)",
+          "oklch(84% 0.044 263)",
+          "oklch(95% 0.022 263)"
+        ]
+      },
+      "blue-50": {
+        "role": "primary",
+        "displayName": "Current Row Blue",
+        "canonical": "#e9f1fb",
+        "tonalRamp": [
+          "oklch(15% 0.009 254)",
+          "oklch(27% 0.014 254)",
+          "oklch(38% 0.019 254)",
+          "oklch(50% 0.020 254)",
+          "oklch(61% 0.018 254)",
+          "oklch(73% 0.013 254)",
+          "oklch(84% 0.008 254)",
+          "oklch(95% 0.004 254)"
+        ]
+      },
+      "blue-100": {
+        "role": "primary",
+        "displayName": "Selected Blue",
+        "canonical": "#d3e3f6",
+        "tonalRamp": [
+          "oklch(15% 0.014 253)",
+          "oklch(27% 0.022 253)",
+          "oklch(38% 0.030 253)",
+          "oklch(50% 0.031 253)",
+          "oklch(61% 0.028 253)",
+          "oklch(73% 0.020 253)",
+          "oklch(84% 0.012 253)",
+          "oklch(95% 0.006 253)"
+        ]
+      },
+      "blue-200": {
+        "role": "primary",
+        "displayName": "Pale Line",
+        "canonical": "#aecbec",
+        "tonalRamp": [
+          "oklch(15% 0.025 252)",
+          "oklch(27% 0.039 252)",
+          "oklch(38% 0.053 252)",
+          "oklch(50% 0.056 252)",
+          "oklch(61% 0.050 252)",
+          "oklch(73% 0.036 252)",
+          "oklch(84% 0.022 252)",
+          "oklch(95% 0.011 252)"
+        ]
+      },
+      "blue-400": {
+        "role": "primary",
+        "displayName": "Focus Blue",
+        "canonical": "#5f97d8",
+        "tonalRamp": [
+          "oklch(15% 0.051 253)",
+          "oklch(27% 0.080 253)",
+          "oklch(38% 0.108 253)",
+          "oklch(50% 0.114 253)",
+          "oklch(61% 0.103 253)",
+          "oklch(73% 0.074 253)",
+          "oklch(84% 0.046 253)",
+          "oklch(95% 0.023 253)"
+        ]
+      },
+      "blue-500": {
+        "role": "primary",
+        "displayName": "Estimate Bar Blue",
+        "canonical": "#2b70c4",
+        "tonalRamp": [
+          "oklch(15% 0.067 255)",
+          "oklch(27% 0.103 255)",
+          "oklch(38% 0.140 255)",
+          "oklch(50% 0.148 255)",
+          "oklch(61% 0.133 255)",
+          "oklch(73% 0.096 255)",
+          "oklch(84% 0.059 255)",
+          "oklch(95% 0.030 255)"
+        ]
+      },
+      "blue-700": {
+        "role": "primary",
+        "displayName": "Line Blue",
+        "canonical": "#1450a0",
+        "tonalRamp": [
+          "oklch(15% 0.064 258)",
+          "oklch(27% 0.100 258)",
+          "oklch(38% 0.136 258)",
+          "oklch(50% 0.143 258)",
+          "oklch(61% 0.129 258)",
+          "oklch(73% 0.093 258)",
+          "oklch(84% 0.057 258)",
+          "oklch(95% 0.029 258)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Line Blue, hover",
+        "canonical": "#0e3d7d",
+        "tonalRamp": [
+          "oklch(15% 0.054 258)",
+          "oklch(27% 0.084 258)",
+          "oklch(38% 0.113 258)",
+          "oklch(50% 0.119 258)",
+          "oklch(61% 0.108 258)",
+          "oklch(73% 0.078 258)",
+          "oklch(84% 0.048 258)",
+          "oklch(95% 0.024 258)"
+        ]
+      },
+      "gap": {
+        "role": "secondary",
+        "displayName": "Undeclared Orange",
+        "canonical": "#ee7a1b",
+        "tonalRamp": [
+          "oklch(15% 0.077 52)",
+          "oklch(27% 0.120 52)",
+          "oklch(38% 0.162 52)",
+          "oklch(50% 0.171 52)",
+          "oklch(61% 0.154 52)",
+          "oklch(73% 0.111 52)",
+          "oklch(84% 0.068 52)",
+          "oklch(95% 0.034 52)"
+        ]
+      },
+      "gap-ink": {
+        "role": "secondary",
+        "displayName": "Orange Ink",
+        "canonical": "#9c4300",
+        "tonalRamp": [
+          "oklch(15% 0.061 48)",
+          "oklch(27% 0.095 48)",
+          "oklch(38% 0.128 48)",
+          "oklch(50% 0.135 48)",
+          "oklch(61% 0.122 48)",
+          "oklch(73% 0.088 48)",
+          "oklch(84% 0.054 48)",
+          "oklch(95% 0.027 48)"
+        ]
+      },
+      "gap-tint": {
+        "role": "secondary",
+        "displayName": "Orange Tint",
+        "canonical": "#fde8d5",
+        "tonalRamp": [
+          "oklch(15% 0.015 65)",
+          "oklch(27% 0.024 65)",
+          "oklch(38% 0.032 65)",
+          "oklch(50% 0.034 65)",
+          "oklch(61% 0.031 65)",
+          "oklch(73% 0.022 65)",
+          "oklch(84% 0.014 65)",
+          "oklch(95% 0.007 65)"
+        ]
+      },
+      "ramp-amber-3": {
+        "role": "secondary",
+        "displayName": "Orange on Navy",
+        "canonical": "#f5a055",
+        "tonalRamp": [
+          "oklch(15% 0.061 60)",
+          "oklch(27% 0.095 60)",
+          "oklch(38% 0.129 60)",
+          "oklch(50% 0.136 60)",
+          "oklch(61% 0.122 60)",
+          "oklch(73% 0.088 60)",
+          "oklch(84% 0.054 60)",
+          "oklch(95% 0.027 60)"
+        ]
+      },
+      "amber-50": {
+        "role": "tertiary",
+        "displayName": "Caution Ground",
+        "canonical": "#fffbe8",
+        "tonalRamp": [
+          "oklch(15% 0.011 97)",
+          "oklch(27% 0.018 97)",
+          "oklch(38% 0.024 97)",
+          "oklch(50% 0.025 97)",
+          "oklch(61% 0.023 97)",
+          "oklch(73% 0.016 97)",
+          "oklch(84% 0.010 97)",
+          "oklch(95% 0.005 97)"
+        ]
+      },
+      "amber-100": {
+        "role": "tertiary",
+        "displayName": "Caution Yellow",
+        "canonical": "#fcf0b9",
+        "tonalRamp": [
+          "oklch(15% 0.032 97)",
+          "oklch(27% 0.050 97)",
+          "oklch(38% 0.068 97)",
+          "oklch(50% 0.072 97)",
+          "oklch(61% 0.064 97)",
+          "oklch(73% 0.047 97)",
+          "oklch(84% 0.029 97)",
+          "oklch(95% 0.014 97)"
+        ]
+      },
+      "amber-200": {
+        "role": "tertiary",
+        "displayName": "Caution Border",
+        "canonical": "#efd874",
+        "tonalRamp": [
+          "oklch(15% 0.055 97)",
+          "oklch(27% 0.086 97)",
+          "oklch(38% 0.117 97)",
+          "oklch(50% 0.123 97)",
+          "oklch(61% 0.111 97)",
+          "oklch(73% 0.080 97)",
+          "oklch(84% 0.049 97)",
+          "oklch(95% 0.025 97)"
+        ]
+      },
+      "amber-800": {
+        "role": "tertiary",
+        "displayName": "Caution Ink",
+        "canonical": "#5e4800",
+        "tonalRamp": [
+          "oklch(15% 0.038 89)",
+          "oklch(27% 0.059 89)",
+          "oklch(38% 0.080 89)",
+          "oklch(50% 0.084 89)",
+          "oklch(61% 0.076 89)",
+          "oklch(73% 0.055 89)",
+          "oklch(84% 0.034 89)",
+          "oklch(95% 0.017 89)"
+        ]
+      },
+      "green-100": {
+        "role": "tertiary",
+        "displayName": "Official Tint",
+        "canonical": "#d8efe2",
+        "tonalRamp": [
+          "oklch(15% 0.013 161)",
+          "oklch(27% 0.021 161)",
+          "oklch(38% 0.028 161)",
+          "oklch(50% 0.030 161)",
+          "oklch(61% 0.027 161)",
+          "oklch(73% 0.019 161)",
+          "oklch(84% 0.012 161)",
+          "oklch(95% 0.006 161)"
+        ]
+      },
+      "green-700": {
+        "role": "tertiary",
+        "displayName": "Official Green",
+        "canonical": "#1c6341",
+        "tonalRamp": [
+          "oklch(15% 0.040 158)",
+          "oklch(27% 0.063 158)",
+          "oklch(38% 0.085 158)",
+          "oklch(50% 0.090 158)",
+          "oklch(61% 0.081 158)",
+          "oklch(73% 0.058 158)",
+          "oklch(84% 0.036 158)",
+          "oklch(95% 0.018 158)"
+        ]
+      },
+      "red-100": {
+        "role": "tertiary",
+        "displayName": "Missing Tint",
+        "canonical": "#fbdfdc",
+        "tonalRamp": [
+          "oklch(15% 0.014 25)",
+          "oklch(27% 0.022 25)",
+          "oklch(38% 0.030 25)",
+          "oklch(50% 0.031 25)",
+          "oklch(61% 0.028 25)",
+          "oklch(73% 0.020 25)",
+          "oklch(84% 0.013 25)",
+          "oklch(95% 0.006 25)"
+        ]
+      },
+      "red-700": {
+        "role": "tertiary",
+        "displayName": "Missing Red",
+        "canonical": "#a32a20",
+        "tonalRamp": [
+          "oklch(15% 0.072 29)",
+          "oklch(27% 0.111 29)",
+          "oklch(38% 0.151 29)",
+          "oklch(50% 0.159 29)",
+          "oklch(61% 0.143 29)",
+          "oklch(73% 0.103 29)",
+          "oklch(84% 0.064 29)",
+          "oklch(95% 0.032 29)"
+        ]
+      },
+      "purple-100": {
+        "role": "tertiary",
+        "displayName": "Scenario Tint",
+        "canonical": "#e9e2f7",
+        "tonalRamp": [
+          "oklch(15% 0.013 301)",
+          "oklch(27% 0.020 301)",
+          "oklch(38% 0.028 301)",
+          "oklch(50% 0.029 301)",
+          "oklch(61% 0.026 301)",
+          "oklch(73% 0.019 301)",
+          "oklch(84% 0.012 301)",
+          "oklch(95% 0.006 301)"
+        ]
+      },
+      "purple-700": {
+        "role": "tertiary",
+        "displayName": "Scenario Purple",
+        "canonical": "#553a91",
+        "tonalRamp": [
+          "oklch(15% 0.062 294)",
+          "oklch(27% 0.096 294)",
+          "oklch(38% 0.131 294)",
+          "oklch(50% 0.138 294)",
+          "oklch(61% 0.124 294)",
+          "oklch(73% 0.089 294)",
+          "oklch(84% 0.055 294)",
+          "oklch(95% 0.028 294)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Cool Ground",
+        "canonical": "#eef2f7",
+        "tonalRamp": [
+          "oklch(15% 0.009 254)",
+          "oklch(27% 0.014 254)",
+          "oklch(38% 0.019 254)",
+          "oklch(50% 0.020 254)",
+          "oklch(61% 0.018 254)",
+          "oklch(73% 0.013 254)",
+          "oklch(84% 0.008 254)",
+          "oklch(95% 0.004 254)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 88)",
+          "oklch(27% 0.000 88)",
+          "oklch(38% 0.000 88)",
+          "oklch(50% 0.000 88)",
+          "oklch(61% 0.000 88)",
+          "oklch(73% 0.000 88)",
+          "oklch(84% 0.000 88)",
+          "oklch(95% 0.000 88)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Subtle",
+        "canonical": "#e1e8f1",
+        "tonalRamp": [
+          "oklch(15% 0.009 255)",
+          "oklch(27% 0.014 255)",
+          "oklch(38% 0.019 255)",
+          "oklch(50% 0.020 255)",
+          "oklch(61% 0.018 255)",
+          "oklch(73% 0.013 255)",
+          "oklch(84% 0.008 255)",
+          "oklch(95% 0.004 255)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d2dbe7",
+        "tonalRamp": [
+          "oklch(15% 0.009 256)",
+          "oklch(27% 0.014 256)",
+          "oklch(38% 0.019 256)",
+          "oklch(50% 0.020 256)",
+          "oklch(61% 0.018 256)",
+          "oklch(73% 0.013 256)",
+          "oklch(84% 0.008 256)",
+          "oklch(95% 0.004 256)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Control Line",
+        "canonical": "#93a3b8",
+        "tonalRamp": [
+          "oklch(15% 0.016 255)",
+          "oklch(27% 0.025 255)",
+          "oklch(38% 0.034 255)",
+          "oklch(50% 0.036 255)",
+          "oklch(61% 0.032 255)",
+          "oklch(73% 0.023 255)",
+          "oklch(84% 0.014 255)",
+          "oklch(95% 0.007 255)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f1c33",
+        "tonalRamp": [
+          "oklch(15% 0.022 261)",
+          "oklch(27% 0.034 261)",
+          "oklch(38% 0.046 261)",
+          "oklch(50% 0.049 261)",
+          "oklch(61% 0.044 261)",
+          "oklch(73% 0.032 261)",
+          "oklch(84% 0.019 261)",
+          "oklch(95% 0.010 261)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Prose Ink",
+        "canonical": "#3a485f",
+        "tonalRamp": [
+          "oklch(15% 0.019 260)",
+          "oklch(27% 0.030 260)",
+          "oklch(38% 0.041 260)",
+          "oklch(50% 0.043 260)",
+          "oklch(61% 0.039 260)",
+          "oklch(73% 0.028 260)",
+          "oklch(84% 0.017 260)",
+          "oklch(95% 0.009 260)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Caption Ink",
+        "canonical": "#56647a",
+        "tonalRamp": [
+          "oklch(15% 0.018 259)",
+          "oklch(27% 0.027 259)",
+          "oklch(38% 0.037 259)",
+          "oklch(50% 0.039 259)",
+          "oklch(61% 0.035 259)",
+          "oklch(73% 0.026 259)",
+          "oklch(84% 0.016 259)",
+          "oklch(95% 0.008 259)"
+        ]
+      },
+      "sea": {
+        "role": "neutral",
+        "displayName": "Sea",
+        "canonical": "#cfe0f0",
+        "tonalRamp": [
+          "oklch(15% 0.013 246)",
+          "oklch(27% 0.020 246)",
+          "oklch(38% 0.027 246)",
+          "oklch(50% 0.029 246)",
+          "oklch(61% 0.026 246)",
+          "oklch(73% 0.019 246)",
+          "oklch(84% 0.011 246)",
+          "oklch(95% 0.006 246)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing headline."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Stops of the landing route line."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing sections."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Detail page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section, card and list headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "App default text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Notes, units and table heads."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Evidence and code tags."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pop",
+        "value": "0 8px 24px rgba(11, 31, 75, 0.18)",
+        "purpose": "Menus, map legends and notices, tooltips, drawer and sheet."
+      },
+      {
+        "name": "card",
+        "value": "0 1px 3px rgba(11, 31, 75, 0.12)",
+        "purpose": "Map zoom control only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "route-travel",
+        "value": "clip-path 1200ms cubic-bezier(0.16, 1, 0.3, 1) 300ms",
+        "purpose": "Landing route line, once on load; off with reduced motion."
+      },
+      {
+        "name": "panel-slide",
+        "value": "translate 200ms ease-out",
+        "purpose": "Controls drawer and bottom sheet."
+      },
+      {
+        "name": "state-colour",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Colour change on buttons, tabs and choices."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a page or form.",
+      "html": "<button class=\"ds-btn-primary\">Save visit</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 16px; font-size: 15px; font-family: var(--font-sans); font-weight: 600; white-space: nowrap; color: #ffffff; background: var(--color-blue-700); border: 1px solid var(--color-blue-700); border-radius: var(--radius-md); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: var(--color-primary-hover); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The default button, for exports and side actions.",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg>Export list</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 16px; font-size: 15px; font-family: var(--font-sans); font-weight: 600; white-space: nowrap; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary:hover { background: var(--color-bg); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; } .ds-btn-secondary:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Button on Navy",
+      "kind": "button",
+      "refersTo": "button-on-navy",
+      "description": "The main action on a navy panel.",
+      "html": "<button class=\"ds-btn-navy\">Open the account book</button>",
+      "css": ".ds-btn-navy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; padding: 0 24px; font-size: 17px; font-family: var(--font-sans); font-weight: 600; white-space: nowrap; color: var(--color-navy-900); background: var(--color-surface); border: 0; border-radius: var(--radius-md); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-navy:hover { background: var(--color-blue-100); } .ds-btn-navy:active { transform: translateY(1px); } .ds-btn-navy:disabled { opacity: 0.5; cursor: not-allowed; } .ds-btn-navy:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Evidence Tags",
+      "kind": "chip",
+      "refersTo": "badge-official",
+      "description": "How sure a figure is; colours and words come from LabelBadge.",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-tag ds-tag-official\">Official</span><span class=\"ds-tag ds-tag-measured\">Measured</span><span class=\"ds-tag ds-tag-validated\">Validated</span><span class=\"ds-tag ds-tag-calculated\">Calculated</span><span class=\"ds-tag ds-tag-weak\">Weak source</span><span class=\"ds-tag ds-tag-scenario\">Scenario</span><span class=\"ds-tag ds-tag-missing\">Missing</span></div>",
+      "css": ".ds-tags { display: flex; flex-wrap: wrap; gap: 8px; } .ds-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; font-family: var(--font-condensed); font-size: 13px; font-weight: 600; line-height: 16px; white-space: nowrap; border-radius: var(--radius-sm); } .ds-tag-official { background: var(--color-green-100); color: var(--color-green-700); } .ds-tag-measured { background: var(--color-blue-100); color: var(--color-blue-700); } .ds-tag-validated { background: var(--color-blue-100); color: var(--color-blue-700); } .ds-tag-calculated { background: var(--color-subtle); color: var(--color-ink-2); } .ds-tag-weak { background: var(--color-amber-100); color: var(--color-amber-800); } .ds-tag-scenario { background: var(--color-purple-100); color: var(--color-purple-700); } .ds-tag-missing { background: var(--color-red-100); color: var(--color-red-700); }"
+    },
+    {
+      "name": "Choice Buttons",
+      "kind": "chip",
+      "refersTo": "choice",
+      "description": "Year, price group and class selection in the control pane.",
+      "html": "<div class=\"ds-choices\"><button class=\"ds-choice\" aria-pressed=\"false\">2022</button><button class=\"ds-choice\" aria-pressed=\"true\">2023</button></div>",
+      "css": ".ds-choices { display: grid; grid-template-columns: repeat(2, 72px); gap: 6px; } .ds-choice { height: 36px; font-family: var(--font-sans); font-size: 15px; font-weight: 500; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); cursor: pointer; } .ds-choice:hover { background: var(--color-bg); } .ds-choice[aria-pressed=\"true\"] { background: var(--color-blue-100); border-color: var(--color-blue-700); } .ds-choice:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Field form input with its label above.",
+      "html": "<label class=\"ds-field\">Inspector name<input type=\"text\"></label>",
+      "css": ".ds-field { display: block; font-family: var(--font-sans); font-size: 15px; font-weight: 600; color: var(--color-ink); } .ds-field input { box-sizing: border-box; display: block; width: 100%; height: 44px; margin-top: 6px; padding: 0 12px; font-family: var(--font-sans); font-size: 16px; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); } .ds-field input:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "App Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Navy bar with the logo plate and block-filled active tab.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-plate\" href=\"#\">AquiFair</a><a class=\"ds-tab\" href=\"#\">Accounts</a><a class=\"ds-tab\" href=\"#\" aria-current=\"page\">Leads</a><a class=\"ds-tab\" href=\"#\">Pipes</a><a class=\"ds-tab\" href=\"#\">Methods</a></nav>",
+      "css": ".ds-bar { display: flex; align-items: stretch; height: 60px; background: var(--color-navy-900); font-family: var(--font-sans); font-size: 16px; font-weight: 600; } .ds-plate, .ds-tab { display: flex; align-items: center; text-decoration: none; } .ds-plate { padding: 0 20px; margin-right: 16px; background: var(--color-surface); color: var(--color-navy-900); } .ds-tab { padding: 0 16px; color: var(--color-blue-100); } .ds-tab:hover { background: var(--color-navy-800); } .ds-tab[aria-current] { background: var(--color-blue-700); color: #ffffff; } .ds-bar a:focus-visible { outline: 3px solid var(--color-blue-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white container on the cool ground.",
+      "html": "<section class=\"ds-card\"><h2>Declared volume</h2><p>Official record from the Central Java ESDM office.</p></section>",
+      "css": ".ds-card { padding: 20px; font-family: var(--font-sans); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-xl); } .ds-card h2 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--color-ink); } .ds-card p { margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--color-ink-2); }"
+    },
+    {
+      "name": "Route Line on Navy",
+      "kind": "custom",
+      "description": "Signature: declared stop, dashed orange distance, estimated stretch. Large size for hero panels.",
+      "html": "<div class=\"ds-route-dark\" role=\"img\" aria-label=\"Declared 10.07 million m³, estimated use 27.9 to 54.7 million m³ a year\"><div class=\"ds-route-in\"><span class=\"ds-track\"></span><span class=\"ds-gap\" style=\"left:16.78%;width:29.72%\"></span><span class=\"ds-range\" style=\"left:46.50%;width:44.67%\"></span><span class=\"ds-ring\" style=\"left:46.50%\"></span><span class=\"ds-ring\" style=\"left:91.17%\"></span><span class=\"ds-stop\" style=\"left:16.78%\"></span></div></div>",
+      "css": ".ds-route-dark { padding: 24px 28px; background: var(--color-navy-900); } .ds-route-dark .ds-route-in { position: relative; height: 24px; } .ds-route-dark span { position: absolute; top: 50%; transform: translateY(-50%); } .ds-route-dark .ds-track { left: 0; right: 0; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.2); } .ds-route-dark .ds-gap { border-top: 6px dashed var(--color-gap); } .ds-route-dark .ds-range { height: 10px; background: var(--color-blue-200); } .ds-route-dark .ds-ring, .ds-route-dark .ds-stop { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%); } .ds-route-dark .ds-ring { border: 5px solid var(--color-blue-200); background: var(--color-navy-900); } .ds-route-dark .ds-stop { background: #ffffff; }"
+    },
+    {
+      "name": "Route Line, Small",
+      "kind": "custom",
+      "description": "The same line in list rows and map notices.",
+      "html": "<div class=\"ds-route\" role=\"img\" aria-label=\"Declared 10.07 million m³, estimated use 27.9 to 54.7 million m³ a year\"><div class=\"ds-route-in\"><span class=\"ds-track\"></span><span class=\"ds-gap\" style=\"left:16.78%;width:29.72%\"></span><span class=\"ds-range\" style=\"left:46.50%;width:44.67%\"></span><span class=\"ds-ring\" style=\"left:46.50%\"></span><span class=\"ds-ring\" style=\"left:91.17%\"></span><span class=\"ds-stop\" style=\"left:16.78%\"></span></div></div>",
+      "css": ".ds-route { padding: 24px 22px; background: var(--color-surface); } .ds-route .ds-route-in { position: relative; height: 12px; } .ds-route span { position: absolute; top: 50%; transform: translateY(-50%); } .ds-route .ds-track { left: 0; right: 0; height: 3px; border-radius: 999px; background: var(--color-subtle); } .ds-route .ds-gap { border-top: 3px dashed var(--color-gap); } .ds-route .ds-range { height: 5px; background: var(--color-blue-700); } .ds-route .ds-ring, .ds-route .ds-stop { box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); } .ds-route .ds-ring { border: 3px solid var(--color-blue-700); background: var(--color-surface); } .ds-route .ds-stop { background: var(--color-navy-900); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Station Sign",
+    "overview": "AquiFair reads like station signage and a timetable. Navy sign panels carry the few things that must be seen first, on a cool, light ground. A groundwater account is one line with named stops: declared use is a stop, estimated use is a stretch between two stops, and the distance nobody declared stays visibly dashed.\n\nThe type is one plain signage family, set large where a figure is the message and compact where a list is being read. Surfaces are flat and divided by hairlines. Colour is assigned by meaning, so a reader who has learned one screen can read the others.\n\nThe map screens are dense work tools with three panes. The detail pages are narrower documents. The landing page uses the same parts at sign scale.",
+    "keyCharacteristics": [
+      "Navy panels, with the logo always on its own white plate.",
+      "One route line for declared against estimated use, at every size.",
+      "Orange reserved for undeclared use and the tax on it.",
+      "Square-cornered evidence tags beside the figures they qualify.",
+      "Flat panes and ruled rows; shadow only on things that float over a map or page."
+    ],
+    "rules": [
+      {
+        "name": "The Orange Means Undeclared Rule",
+        "body": "Orange marks use that was not declared, or the tax on it, and nothing else. The logo's sun band is the only exception.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Quantities Rule",
+        "body": "Declared is navy, estimated is blue, the gap between them is orange. On a navy ground declared turns white and the estimate turns pale blue; orange stays orange.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Owner Rule",
+        "body": "Evidence labels take their colour and wording from `LabelBadge`, and check results from `checkTone`. A page does not choose its own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Numbers are tabular everywhere, so ranges and columns line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Labels, tabs, tags and table heads are sentence case, without added tracking. Nothing is set below 13px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Floating Only Rule",
+        "body": "A shadow means the element covers something. On phones the legend and notice move under the map and lose their shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show an estimate as a range, with its unit, year and evidence tag close by.",
+      "**Do** use the route line when declared and estimated use appear together, and the range bar for a single quantity in a list.",
+      "**Do** use `gap-ink` for orange text on light surfaces and `ramp-amber-3` on navy.",
+      "**Do** show a dash, \"not estimated\" or the given reason when a value is missing, and keep its map area grey.",
+      "**Do** pair every status, class and zone colour with a word or icon.",
+      "**Do** keep touch targets at 44px on phones and put anything shown on hover somewhere a tap can reach.",
+      "**Do** keep the conservation zone outline at the 0.4px grey hairline.",
+      "**Do** keep the logo on its white plate wherever the bar or panel is navy."
+    ],
+    "donts": [
+      "**Don't** use orange for a button, a highlight, a warning or a category.",
+      "**Don't** use yellow for decoration; it says the evidence is weak or care is needed.",
+      "**Don't** show a weighted score or rank for leads. Leads pass the same four filters and are listed by district.",
+      "**Don't** fill a missing value with a guess, a zero or a pale ramp colour.",
+      "**Don't** add a shadow to a card or pane that sits in the page.",
+      "**Don't** take tokens or type from the old Groundtrace routes. They are out of scope and keep their own values under `body:has(.legacy)`, including the serif, the monospaced face and the uppercase label."
+    ]
+  }
+}

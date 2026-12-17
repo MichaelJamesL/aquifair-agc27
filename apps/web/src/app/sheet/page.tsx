@@ -7,7 +7,7 @@ export default async function SheetPage({ searchParams }: { searchParams: Promis
   const lang: "id" | "en" | "both" = q.lang === "en" ? "en" : q.lang === "both" ? "both" : "id";
   const pub = q.version === "public";
   return (
-    <div className="min-h-full bg-subtle pb-10 print:bg-white print:p-0">
+    <div className="legacy min-h-full bg-subtle pb-10 print:bg-white print:p-0">
       <SheetBar />
       <div className="flex flex-col gap-8 print:gap-0">
         {(lang === "both" ? (["id", "en"] as const) : [lang as "id" | "en"]).map((l) => (

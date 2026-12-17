@@ -330,6 +330,69 @@ class SubsidencePeriod(BaseModel):
     source_ids: list[str] = Field(default_factory=list)
 
 
+class GroundPeriod(BaseModel):
+    """Average sinking rate of every cell between two radar dates. Null = no usable radar reading."""
+
+    model_config = ConfigDict(frozen=True)
+
+    key: str
+    label: str
+    start: date
+    end: date
+    missing_share: float
+    # robust spread of the rates on the hills above 60 m, which are taken as not moving
+    hill_spread_mm_yr: float
+    mm_yr: list[float | None]
+
+
+class Borehole(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    lon: float
+    lat: float
+    x: float
+    y: float
+    clay_m: float
+
+
+class GroundLayers(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    sinking: Provenance
+    height: Provenance
+    clay: Provenance
+    zone: Provenance
+    sea: Provenance
+
+
+class GroundGrid(BaseModel):
+    """The ground under Semarang-Demak on a regular grid, row 0 = south. Height is null on the sea."""
+
+    model_config = ConfigDict(frozen=True)
+
+    nx: int
+    ny: int
+    cell_m: float
+    epsg: int
+    # lon, lat of the south-west, south-east, north-west and north-east corners
+    corners: list[tuple[float, float]] = Field(min_length=4, max_length=4)
+    layers: GroundLayers
+    periods: list[GroundPeriod] = Field(min_length=1)
+    height_m: list[float | None]
+    clay_m: list[float | None]
+    zone: list[ZoneClass | Literal["recharge"] | None]
+    boreholes: list[Borehole]
+
+    @model_validator(mode="after")
+    def check_lengths(self) -> GroundGrid:
+        size = self.nx * self.ny
+        lengths = {len(self.height_m), len(self.clay_m), len(self.zone), *(len(p.mm_yr) for p in self.periods)}
+        if lengths != {size}:
+            raise ValueError(f"every ground layer must hold {size} cells")
+        return self
+
+
 class PipeCell(BaseModel):
     """One 4 km block of the pipe-priority grid (method M5)."""
 

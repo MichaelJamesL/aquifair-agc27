@@ -99,6 +99,7 @@ Base path: `/api/v1`
 | GET | `/maps/zones` | 2022 CAT zone polygons (GeoJSON) |
 | GET | `/maps/zone-wells` | the 467 "Sumur Bor" markers of the zone map |
 | GET | `/maps/pdam-coverage` | piped coverage per kecamatan, with outlines (filter 4 proxy) |
+| GET | `/maps/ground` | sinking per period, height, estimated clay and zone on 200 m cells, plus the six boreholes |
 | GET | `/sources` | O5 source register |
 | GET | `/validation` | V1-V8 |
 
@@ -161,6 +162,7 @@ write the files in `data/` that the API serves:
 | `fit_coastline.py` | `zones.geojson`, `regions.geojson`, `pdam_coverage.json` (outlines only) | Fits the outlines to the OSM coast and makes each layer an exact coverage (one shared border between neighbours, no GADM slivers). Reads the raw geoBoundaries, GADM and PDF outlines, so reruns give the same files; run after `digitise_zones.py`, `build_seed.py` or `build_pdam_coverage.py`, then rerun `build_regency_estimates.py` and `build_leads.py` (run with `uv run --no-project --with shapely --with pyproj`) |
 | `build_pdam_coverage.py` | `pdam_coverage.json` | BPS Kota Semarang 2024, Demak CKAN, GADM |
 | `build_pipe_cells.py` | `pipe_cells.json` | file 07 demand blocks, clay and Sentinel-1 bundle, GADM |
+| `build_ground.py` | `ground.json` | Sentinel-1 bundle (sinking, WorldCover water), LiCSAR elevation, six clay boreholes, `zones.geojson`; rerun after `digitise_zones.py` or `fit_coastline.py` (dependencies in the docstring) |
 | `fetch_s2_composites.py <years>` | `realdata/semarang/leads/s2_<year>.npz` | Planetary Computer Sentinel-2 L2A |
 | `fetch_s1_composites.py 2022 2026` | `realdata/semarang/leads/s1_<year>.npz` | Planetary Computer Sentinel-1 RTC |
 | `fetch_az_v4.py` | `realdata/arizona/v4/` | ADWR Wells 55 + CWS areas, IO land cover |

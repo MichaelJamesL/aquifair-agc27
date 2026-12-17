@@ -2,36 +2,25 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import {
-  Activity,
-  AlertTriangle,
-  ChevronDown,
-  Coins,
-  Droplets,
-  ExternalLink,
-  Layers,
-  MapPin,
-  ShieldCheck,
-  Waves,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, ExternalLink } from "lucide-react";
 import type { Source, ValidationCheck } from "@/lib/api";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
 import {
   Badge,
-  Button,
-  Card,
   ErrorBlock,
   LabelBadge,
   LoadingBlock,
   SectionTitle,
+  cn,
+  checkTone,
 } from "@/components/neraca/ui";
 
 type GroupKey = "radar" | "records" | "water";
 
 const LABELS: {
-  tone: "blue" | "amber" | "gray";
+  tone: "blue" | "amber" | "green";
   name: string;
   copy: string;
   foot: string;
@@ -49,7 +38,7 @@ const LABELS: {
     foot: "4 km demand · tax gap · inspection leads · pipe ranking",
   },
   {
-    tone: "gray",
+    tone: "green",
     name: "Data",
     copy: "Official records shown as published, with year and source.",
     foot: "ESDM declared volumes · NPA price table · conservation zones",
@@ -59,22 +48,18 @@ const LABELS: {
 const STEPS = [
   {
     title: "Sinking",
-    icon: Activity,
     body: "Sentinel-1 radar, two directions (LiCSAR 076D / 127A). Rates 2018–22 and 2023–26, tied to GNSS.",
   },
   {
     title: "Why it sinks",
-    icon: Layers,
     body: "About 80% of the pattern follows soft-clay thickness; the rest is a regional fall in deep-aquifer pressure. So sinking does not point at single wells.",
   },
   {
     title: "How much is used",
-    icon: Droplets,
     body: "Semarang City: validated 16 km split, 27.9 / 43.8 / 54.7 Mm³ (P10/P50/P90). The other 34 regencies and cities: a regency model from BPS population, household water sources and OSM industrial land, not validated.",
   },
   {
     title: "Who and where",
-    icon: MapPin,
     body: "Declared volumes, NPA prices, conservation zones, new buildings, PDAM coverage and SPAM service areas.",
   },
 ];
@@ -128,15 +113,13 @@ const GROUPS: { key: GroupKey; title: string }[] = [
 
 const MODULE_LABEL = { A: "Accounts", B: "Leads", C: "Pipes" } as const;
 
-const DOT_TONE: Record<string, string> = {
-  OFFICIAL: "bg-green-700",
-  MEASURED: "bg-blue-500",
-  TESTED: "bg-blue-700",
-  CALCULATED: "bg-ink-3",
-  WEAK: "bg-amber-500",
-  SCENARIO: "bg-purple-700",
-  MISSING: "bg-red-700",
-};
+const MODULES = [
+  { href: "/accounts", name: "Accounts:", copy: "declared vs estimated, priced" },
+  { href: "/leads", name: "Leads:", copy: "new users in no-permit zones" },
+  { href: "/pipes", name: "Pipes:", copy: "where piped water replaces pumps" },
+];
+
+const TEXT_LINK = "inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline";
 
 function groupOf(id: string): GroupKey {
   if (RADAR_IDS.has(id)) return "radar";
@@ -146,61 +129,39 @@ function groupOf(id: string): GroupKey {
 
 function CheckBadge({ check }: { check: ValidationCheck }) {
   if (check.status === "done") {
-    return (
-      <Badge tone={check.result === "fail" ? "red" : "blue"} dot>
-        done · {check.result}
-      </Badge>
-    );
+    return <Badge tone={checkTone(check.result)}>done · {check.result}</Badge>;
   }
-  if (check.status === "planned") {
-    return (
-      <Badge tone="amber" dot>
-        planned · waiting
-      </Badge>
-    );
-  }
-  return (
-    <Badge tone="gray" dot>
-      waiting
-    </Badge>
-  );
+  if (check.status === "planned") return <Badge tone={checkTone(check.status)}>planned · waiting</Badge>;
+  return <Badge tone={checkTone(check.status)}>waiting</Badge>;
 }
 
 function SourceRow({ source }: { source: Source }) {
-  const name = (
-    <span className="text-[12px] font-medium leading-[16px] text-ink">
-      {source.name}
+  const lastWord = source.name.lastIndexOf(" ") + 1; // kept on one line with the link icon
+  const text = (
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px] font-medium leading-5 text-ink group-hover:text-blue-700 group-hover:underline">
+        {source.name.slice(0, lastWord)}
+        <span className="whitespace-nowrap">
+          {source.name.slice(lastWord)}
+          {source.url && <ExternalLink size={14} aria-label="opens in a new tab" className="mb-0.5 ml-1.5 inline text-ink-3" />}
+        </span>
+      </span>
+      <span className="mt-0.5 block text-[13px] leading-[18px] text-ink-3">
+        {source.publisher}
+        {source.accessed && <span className="whitespace-nowrap"> · {source.accessed}</span>}
+      </span>
     </span>
   );
   return (
-    <li className="flex items-start gap-2 border-b border-line/70 py-1.5 last:border-b-0">
-      <span
-        className={`mt-[6px] size-1.5 shrink-0 rounded-full ${DOT_TONE[source.label] ?? "bg-ink-3"}`}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-1">
-          {source.url ? (
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-blue-700"
-            >
-              {name}
-            </a>
-          ) : (
-            name
-          )}
-          {source.url && (
-            <ExternalLink size={10} className="mt-1 shrink-0 text-ink-3" />
-          )}
-        </div>
-        <p className="mt-0.5 text-[10px] leading-[14px] text-ink-3">
-          {source.publisher}
-          {source.accessed ? ` · ${source.accessed}` : ""}
-        </p>
-      </div>
-      <LabelBadge label={source.label} dot={false} className="mt-0.5 shrink-0" />
+    <li className="flex items-start gap-3 border-b border-line last:border-b-0">
+      {source.url ? (
+        <a href={source.url} target="_blank" rel="noreferrer" className="group min-w-0 flex-1 py-2.5">
+          {text}
+        </a>
+      ) : (
+        <span className="min-w-0 flex-1 py-2.5">{text}</span>
+      )}
+      <LabelBadge label={source.label} className="mt-2.5" />
     </li>
   );
 }
@@ -228,218 +189,156 @@ export default function MethodsPage() {
   }, [sources]);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-10 pb-14 pt-8">
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <h1 className="font-display text-[30px] font-medium leading-9 tracking-[-0.5px] text-ink">
-            How every layer is made
-          </h1>
-          <p className="mt-2 max-w-[820px] text-[13px] leading-[19px] text-ink-2">
-            Every layer either stands on a result this project validated or carries the
-            Lead label. Tests are written down before they run.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Link href="/leads/validation">
-            <Button variant="secondary" size="md" icon={<ShieldCheck size={15} />}>
-              Validation
-            </Button>
-          </Link>
-          <Link href="/accounts">
-            <Button variant="secondary" size="md" icon={<Coins size={15} />}>
-              Account book
-            </Button>
-          </Link>
-        </div>
+    <div className="bg-surface px-4 py-6 md:px-[max(32px,calc(50%-568px))] md:py-8">
+      <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
+        How every layer is made
+      </h1>
+      <p className="mt-2 max-w-[560px] text-[16px] leading-6 text-ink-2">
+        Every layer either stands on a result this project validated or carries the
+        Lead label. Tests are written down before they run.
+      </p>
+      <div className="mt-1 flex flex-wrap gap-x-6">
+        <Link href="/leads/validation" className={TEXT_LINK}>
+          Validation <ArrowRight size={17} />
+        </Link>
+        <Link href="/accounts" className={TEXT_LINK}>
+          Account book <ArrowRight size={17} />
+        </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-5">
+      <dl className="mt-5 grid border-t border-line-strong md:grid-cols-3 md:gap-x-8">
         {LABELS.map((item) => (
-          <Card key={item.name} className="p-5">
-            <Badge tone={item.tone} dot>
-              {item.name}
-            </Badge>
-            <p className="mt-4 text-[13px] font-medium leading-[19px] text-ink">
-              {item.copy}
-            </p>
-            <p className="mt-4 text-[11px] leading-[16px] text-ink-3">{item.foot}</p>
-          </Card>
+          <div key={item.name} className="py-4 max-md:border-b max-md:border-line">
+            <dt>
+              <Badge tone={item.tone}>{item.name}</Badge>
+            </dt>
+            <dd className="mt-2">
+              <p className="text-[16px] font-medium leading-6 text-ink">{item.copy}</p>
+              <p className="mt-1.5 text-[14px] leading-5 text-ink-3">{item.foot}</p>
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] items-start gap-5">
-        <Card className="p-6">
-          <h2 className="text-[15px] font-semibold leading-5 text-ink">
-            From radar and records to the three modules
-          </h2>
-          <div className="mt-5 space-y-5">
-            {STEPS.map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <div key={step.title} className="flex gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                    <Icon size={17} />
+      <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+        <section>
+          <SectionTitle>From radar and records to the three modules</SectionTitle>
+          <ol className="mt-4 max-w-[560px] space-y-5">
+            {STEPS.map((step, index) => (
+              <li key={step.title}>
+                <h3 className="text-[17px] font-semibold leading-6 text-ink">
+                  {index + 1} · {step.title}
+                </h3>
+                <p className="mt-1 text-[16px] leading-6 text-ink-2">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+          <ul className="mt-5 border-t border-line-strong">
+            {MODULES.map((item) => (
+              <li key={item.href} className="border-b border-line">
+                <Link href={item.href} className="group flex min-h-12 items-center gap-3 py-2.5 text-[16px] leading-[22px] text-ink-2">
+                  <span className="flex-1 group-hover:underline">
+                    <span className="font-semibold text-ink">{item.name}</span> {item.copy}
                   </span>
-                  <div>
-                    <p className="text-[13px] font-semibold leading-[18px] text-ink">
-                      {index + 1} · {step.title}
-                    </p>
-                    <p className="mt-1 text-[12px] leading-[17px] text-ink-2">
-                      {step.body}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  <ArrowRight size={18} className="shrink-0 text-blue-700" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <div className="mt-5 grid grid-cols-3 gap-2.5">
-            <Link
-              href="/accounts"
-              className="rounded-lg bg-amber-50 px-3 py-2.5 text-[11px] leading-[15px] text-ink-2 hover:bg-amber-100"
-            >
-              <span className="font-medium text-ink">Accounts:</span> declared vs
-              estimated, priced
-            </Link>
-            <Link
-              href="/leads"
-              className="rounded-lg bg-blue-50 px-3 py-2.5 text-[11px] leading-[15px] text-ink-2 hover:bg-blue-100"
-            >
-              <span className="font-medium text-ink">Leads:</span> new users in no-permit
-              zones
-            </Link>
-            <Link
-              href="/pipes"
-              className="rounded-lg bg-blue-50 px-3 py-2.5 text-[11px] leading-[15px] text-ink-2 hover:bg-blue-100"
-            >
-              <span className="font-medium text-ink">Pipes:</span> where piped water
-              replaces pumps
-            </Link>
-          </div>
-        </Card>
-
-        <div id="tests" className="scroll-mt-20">
-          <Card className="p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold leading-5 text-ink">
-                Tests, in the order they run
-              </h2>
-              <Link
-                href="/leads/validation"
-                className="text-[11px] font-medium text-blue-700 hover:underline"
-              >
-                Validation page
+        <section id="tests" className="scroll-mt-[calc(var(--bar-h)+16px)]">
+          <SectionTitle
+            right={
+              <Link href="/leads/validation" className={cn(TEXT_LINK, "md:min-h-6")}>
+                Validation page <ArrowRight size={17} />
               </Link>
-            </div>
+            }
+          >
+            Tests, in the order they run
+          </SectionTitle>
 
-            {validationState.loading && !validationState.data ? (
-              <div className="mt-4">
-                <LoadingBlock label="Loading checks…" />
-              </div>
-            ) : validationState.error ? (
-              <div className="mt-4">
-                <ErrorBlock
-                  message={validationState.error}
-                  retry={validationState.reload}
-                />
-              </div>
-            ) : (
-              <div className="mt-3">
-                {checks.map((check, index) => (
-                  <details
-                    key={check.code}
-                    className="group border-t border-line py-2.5 first:border-t-0"
-                  >
-                    <summary className="flex cursor-pointer list-none items-start gap-2.5 [&::-webkit-details-marker]:hidden">
-                      <span className="mt-0.5 w-3 shrink-0 font-mono text-[10px] text-ink-3">
-                        {index + 1}
-                      </span>
+          {validationState.loading && !validationState.data ? (
+            <div className="mt-4">
+              <LoadingBlock label="Loading checks…" />
+            </div>
+          ) : validationState.error ? (
+            <div className="mt-4">
+              <ErrorBlock message={validationState.error} retry={validationState.reload} />
+            </div>
+          ) : (
+            <ol className="mt-2 border-t border-line-strong">
+              {checks.map((check, index) => (
+                <li key={check.code} className="border-b border-line">
+                  <details className="group">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 py-3 hover:bg-bg [&::-webkit-details-marker]:hidden">
+                      <span className="w-4 shrink-0 text-[16px] leading-[22px] text-ink-3">{index + 1}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[12.5px] font-medium leading-[17px] text-ink">
-                          {check.name}
-                        </span>
-                        <span className="mt-0.5 block text-[10.5px] leading-4 text-ink-3">
+                        <span className="block text-[16px] font-semibold leading-[22px] text-ink">{check.name}</span>
+                        <span className="block text-[14px] leading-5 text-ink-3">
                           {check.code} · {MODULE_LABEL[check.module]}
                         </span>
                       </span>
                       <CheckBadge check={check} />
                       <ChevronDown
-                        size={13}
-                        className="mt-1 shrink-0 text-ink-3 transition-transform group-open:rotate-180"
+                        size={18}
+                        className="mt-[3px] shrink-0 text-ink-3 transition-transform group-open:rotate-180"
                       />
                     </summary>
-                    <div className="ml-[22px] mt-2 rounded-md bg-bg px-3 py-2 text-[11px] leading-[16px] text-ink-2">
-                      <span className="font-medium text-ink">Pass mark. </span>
-                      {check.pass_mark}
-                      <span className="mt-1 block text-ink-3">
-                        Recorded result: {check.result}
-                      </span>
-                      {check.detail && <span className="mt-1 block text-ink">{check.detail}</span>}
+                    <div className="space-y-2 pb-4 pl-7 text-[15px] leading-[22px] text-ink-2">
+                      <p>
+                        <span className="font-semibold text-ink">Pass mark. </span>
+                        {check.pass_mark}
+                      </p>
+                      <p>Recorded result: {check.result}</p>
+                      {check.detail && <p className="text-ink">{check.detail}</p>}
                     </div>
                   </details>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <Card className="p-6">
-          <SectionTitle
-            right={
-              <span className="font-mono text-[10px] text-ink-3">
-                {sources.length} entries
-              </span>
-            }
-          >
-            Data sources
-          </SectionTitle>
-          <p className="mt-2 max-w-[900px] text-[12px] leading-[18px] text-ink-2">
-            Official records, measured layers and research experiments linked to the app.
-            Missing entries stay missing; they are never filled with a guess.
-          </p>
-
-          {sourcesState.loading && !sourcesState.data ? (
-            <div className="mt-4">
-              <LoadingBlock label="Loading sources…" />
-            </div>
-          ) : sourcesState.error ? (
-            <div className="mt-4">
-              <ErrorBlock message={sourcesState.error} retry={sourcesState.reload} />
-            </div>
-          ) : (
-            <div className="mt-5 grid grid-cols-3 gap-x-8 gap-y-2">
-              {GROUPS.map((group) => (
-                <div key={group.key}>
-                  <p className="eyebrow text-ink-3">
-                    {group.title}
-                    <span className="ml-1.5 font-mono text-[9px] tracking-normal">
-                      {grouped[group.key].length}
-                    </span>
-                  </p>
-                  <ul className="mt-1.5">
-                    {grouped[group.key].map((source) => (
-                      <SourceRow key={source.id} source={source} />
-                    ))}
-                  </ul>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
-
-          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-[11px] text-ink-3">
-            <span className="inline-flex items-center gap-1.5">
-              <AlertTriangle size={12} className="text-amber-600" />
-              Missing sources carry the Missing label.
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Waves size={12} />
-              Layer labels follow the same three tiers shown above.
-            </span>
-          </div>
-        </Card>
+        </section>
       </div>
+
+      <section className="mt-10">
+        <SectionTitle right={sourcesState.data && <span className="text-[14px] text-ink-3">{sources.length} entries</span>}>
+          Data sources
+        </SectionTitle>
+        <p className="mt-2 max-w-[560px] text-[16px] leading-6 text-ink-2">
+          Official records, measured layers and research experiments linked to the app.
+          Missing entries stay missing; they are never filled with a guess.
+        </p>
+
+        {sourcesState.loading && !sourcesState.data ? (
+          <div className="mt-4">
+            <LoadingBlock label="Loading sources…" />
+          </div>
+        ) : sourcesState.error ? (
+          <div className="mt-4">
+            <ErrorBlock message={sourcesState.error} retry={sourcesState.reload} />
+          </div>
+        ) : (
+          <div className="mt-6 grid items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {GROUPS.map((group) => (
+              <div key={group.key}>
+                <h3 className="text-[17px] font-semibold leading-6 text-ink">
+                  {group.title} <span className="font-normal text-ink-3">{grouped[group.key].length}</span>
+                </h3>
+                <ul className="mt-2 border-t border-line-strong">
+                  {grouped[group.key].map((source) => (
+                    <SourceRow key={source.id} source={source} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="mt-6 max-w-[560px] text-[14px] leading-5 text-ink-3">
+          Missing sources carry the Missing label. Layer labels follow the same three tiers shown above.
+        </p>
+      </section>
     </div>
   );
 }

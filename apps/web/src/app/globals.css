@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/600.css";
 @import "@fontsource/plus-jakarta-sans/400.css";
 @import "@fontsource/plus-jakarta-sans/500.css";
 @import "@fontsource/plus-jakarta-sans/600.css";
@@ -13,8 +19,148 @@
 @import "@fontsource/manrope/600.css";
 @import "@fontsource/manrope/800.css";
 
-/* NERACA / Aquilens design tokens. */
+/* AquiFair design tokens. */
 @theme {
+  /* Station signage: navy panels on a cool, light ground. */
+  --color-bg: #eef2f7;
+  --color-surface: #ffffff;
+  --color-subtle: #e1e8f1;
+  --color-line: #d2dbe7;
+  --color-line-strong: #93a3b8;
+  --color-ink: #0f1c33;
+  --color-ink-2: #3a485f;
+  --color-ink-3: #56647a;
+
+  --color-navy-900: #0b1f4b;
+  --color-navy-800: #17326e;
+  --color-blue-50: #e9f1fb;
+  --color-blue-100: #d3e3f6;
+  --color-blue-200: #aecbec;
+  --color-blue-400: #5f97d8;
+  --color-blue-500: #2b70c4;
+  --color-blue-700: #1450a0;
+
+  /* Orange means one thing: use that was not declared, and the tax on it. */
+  --color-gap: #ee7a1b;
+  --color-gap-ink: #9c4300;
+  --color-gap-tint: #fde8d5;
+
+  /* Yellow: caution, weak evidence. */
+  --color-amber-50: #fffbe8;
+  --color-amber-100: #fcf0b9;
+  --color-amber-200: #efd874;
+  --color-amber-400: #deb31a;
+  --color-amber-500: #c39600;
+  --color-amber-600: #8c6b00;
+  --color-amber-800: #5e4800;
+
+  --color-green-100: #d8efe2;
+  --color-green-700: #1c6341;
+  --color-red-100: #fbdfdc;
+  --color-red-700: #a32a20;
+  --color-purple-100: #e9e2f7;
+  --color-purple-700: #553a91;
+  --color-sea: #cfe0f0;
+
+  --color-ramp-amber-1: #fdebd9;
+  --color-ramp-amber-2: #fbcb9b;
+  --color-ramp-amber-3: #f5a055;
+  --color-ramp-amber-4: #e0761c;
+  --color-ramp-amber-5: #a94e08;
+
+  --color-primary: #1450a0;
+  --color-primary-hover: #0e3d7d;
+  --color-primary-tint: #d3e3f6;
+  --color-on-primary: #ffffff;
+  --color-pass: #1c6341;
+  --color-pass-tint: #d8efe2;
+  --color-warn: #5e4800;
+  --color-warn-tint: #fcf0b9;
+  --color-fail: #a32a20;
+  --color-fail-tint: #fbdfdc;
+
+  --font-sans: "Barlow", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-condensed: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Barlow", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
+  --shadow-pop: 0 8px 24px rgba(11, 31, 75, 0.18);
+  --shadow-card: 0 1px 3px rgba(11, 31, 75, 0.12);
+}
+
+@layer base {
+  :root {
+    --bar-h: 52px;
+    --tabs-h: 0px;
+  }
+
+  @media (width < 48rem) {
+    :root:has(.app-tabs) {
+      --tabs-h: calc(60px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (width >= 48rem) {
+    :root {
+      --bar-h: 60px;
+    }
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-[15px] leading-[22px] text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-blue-200);
+    color: var(--color-ink);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  body:not(:has(.legacy)) {
+    caret-color: var(--color-blue-700);
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue-400);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* The old Groundtrace routes keep their own look and their desktop-only width. */
+body:has(.legacy) {
+  min-width: 1280px;
+  font-size: 13px;
+  line-height: 16px;
+  font-variant-numeric: normal;
   --color-bg: #f5f4f0;
   --color-surface: #ffffff;
   --color-subtle: #eceae4;
@@ -23,7 +169,6 @@
   --color-ink: #14202b;
   --color-ink-2: #4a5664;
   --color-ink-3: #8893a0;
-
   --color-navy-900: #0d1a33;
   --color-navy-800: #142b4f;
   --color-blue-50: #eef5fb;
@@ -32,7 +177,6 @@
   --color-blue-400: #5d9bcc;
   --color-blue-500: #2e7cc0;
   --color-blue-700: #155a96;
-
   --color-amber-50: #fdf8ed;
   --color-amber-100: #fcefd3;
   --color-amber-200: #f9d48f;
@@ -40,7 +184,6 @@
   --color-amber-500: #ee9b2f;
   --color-amber-600: #e0812a;
   --color-amber-800: #8f4e0e;
-
   --color-green-100: #e2f1e8;
   --color-green-700: #2e6d4a;
   --color-red-100: #f8e1de;
@@ -48,13 +191,11 @@
   --color-purple-100: #eee8f8;
   --color-purple-700: #5e4593;
   --color-sea: #d7e6f2;
-
   --color-ramp-amber-1: #fdf0d2;
   --color-ramp-amber-2: #f9d48f;
   --color-ramp-amber-3: #f2ae52;
   --color-ramp-amber-4: #e0812a;
   --color-ramp-amber-5: #b5591a;
-
   --color-primary: #155a96;
   --color-primary-hover: #0f467a;
   --color-primary-tint: #dcebf7;
@@ -65,40 +206,16 @@
   --color-warn-tint: #fcefd3;
   --color-fail: #a83a30;
   --color-fail-tint: #f8e1de;
-
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-display: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-serif: "Newsreader", Georgia, serif;
-
   --radius-sm: 3px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
-
   --shadow-pop: 0 6px 20px rgba(13, 26, 51, 0.14);
   --shadow-card: 0 2px 8px rgba(13, 26, 51, 0.05);
-}
-
-@layer base {
-  html,
-  body {
-    height: 100%;
-  }
-
-  body {
-    @apply bg-bg font-sans text-[13px] leading-4 text-ink antialiased;
-    min-width: 1280px;
-  }
-
-  button {
-    cursor: pointer;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-blue-700);
-    outline-offset: 2px;
-  }
 }
 
 @utility eyebrow {
@@ -115,6 +232,31 @@
   letter-spacing: -0.02em;
 }
 
+/* A range input as a line with one stop on it. */
+@utility slider {
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(var(--color-blue-200), var(--color-blue-200)) center / 100% 6px no-repeat;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border: 5px solid var(--color-blue-700);
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 5px solid var(--color-blue-700);
+    border-radius: 50%;
+    background: var(--color-surface);
+  }
+}
+
 /* Keep the map canvas crisp and let it fill its panel. */
 .maplibregl-map {
   font-family: var(--font-sans);
@@ -122,13 +264,20 @@
 
 .maplibregl-ctrl-group {
   border: 1px solid var(--color-line) !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
+  border-radius: 6px !important;
+  box-shadow: var(--shadow-card) !important;
 }
 
 .maplibregl-ctrl-group button {
-  width: 34px !important;
-  height: 34px !important;
+  width: 40px !important;
+  height: 40px !important;
+}
+
+@media (width < 48rem) {
+  .maplibregl-ctrl-group button {
+    width: 44px !important;
+    height: 44px !important;
+  }
 }
 
 @media print {

@@ -170,6 +170,17 @@ def test_map_layers(client: TestClient) -> None:
     assert all(0 <= row["coverage"] <= 1 for row in coverage)
 
 
+def test_ground_grid(client: TestClient) -> None:
+    response = client.get("/api/v1/maps/ground")
+    assert response.status_code == 200
+    body = response.json()
+    cells = body["nx"] * body["ny"]
+    assert len(body["height_m"]) == len(body["clay_m"]) == len(body["zone"]) == cells == 9600
+    assert all(len(period["mm_yr"]) == cells for period in body["periods"])
+    assert None in body["periods"][0]["mm_yr"]
+    assert body["layers"]["clay"]["label"] == "CALCULATED"
+
+
 def test_tariff_table(client: TestClient) -> None:
     response = client.get("/api/v1/tariffs", params={"wilayah": "C"})
     assert response.status_code == 200

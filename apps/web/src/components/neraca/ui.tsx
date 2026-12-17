@@ -1,15 +1,16 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { ProvenanceLabel } from "@/lib/api";
 
 export const cn = (...values: (string | false | null | undefined)[]) =>
   values.filter(Boolean).join(" ");
 
 const BADGE_TONE: Record<string, string> = {
-  blue: "bg-blue-50 text-blue-700",
+  blue: "bg-blue-100 text-blue-700",
   amber: "bg-amber-100 text-amber-800",
   green: "bg-green-100 text-green-700",
   red: "bg-red-100 text-red-700",
   purple: "bg-purple-100 text-purple-700",
+  gap: "bg-gap-tint text-gap-ink",
   gray: "bg-subtle text-ink-2",
   dark: "bg-navy-900 text-white",
 };
@@ -19,23 +20,20 @@ export type BadgeTone = keyof typeof BADGE_TONE;
 export function Badge({
   children,
   tone = "gray",
-  dot = false,
   className,
 }: {
   children: ReactNode;
   tone?: BadgeTone;
-  dot?: boolean;
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium leading-4",
+        "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 font-condensed text-[13px] font-semibold leading-4",
         BADGE_TONE[tone],
         className,
       )}
     >
-      {dot && <span className="size-1.5 rounded-full bg-current opacity-70" />}
       {children}
     </span>
   );
@@ -61,17 +59,23 @@ const LABEL_TEXT: Record<ProvenanceLabel, string> = {
   MISSING: "Missing",
 };
 
+/** Colour of a check's status or result, the same on every page. */
+export function checkTone(value: string | undefined): BadgeTone {
+  if (value === "pass") return "green";
+  if (value === "fail") return "red";
+  if (value === "inconclusive") return "amber";
+  return "gray";
+}
+
 export function LabelBadge({
   label,
   className,
-  dot = true,
 }: {
   label: ProvenanceLabel;
   className?: string;
-  dot?: boolean;
 }) {
   return (
-    <Badge tone={LABEL_TONE[label]} dot={dot} className={className}>
+    <Badge tone={LABEL_TONE[label]} className={className}>
       {LABEL_TEXT[label]}
     </Badge>
   );
@@ -79,7 +83,7 @@ export function LabelBadge({
 
 export function CodeTag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-[18px] items-center rounded-[3px] border border-line-strong px-[5px] font-mono text-[10px] leading-[14px] text-ink-2">
+    <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-sm border border-line-strong px-1.5 font-condensed text-[13px] font-medium leading-4 text-ink-2">
       {children}
     </span>
   );
@@ -98,7 +102,7 @@ export function Card({
     <section
       className={cn(
         "rounded-xl border border-line bg-surface",
-        padded && "p-5",
+        padded && "p-4 md:p-5",
         className,
       )}
     >
@@ -117,15 +121,14 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <h2 className="font-sans text-[18px] font-semibold leading-6 text-ink">{children}</h2>
-      <div className="h-px flex-1 bg-line" />
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+      <h2 className="text-[20px] font-semibold leading-6 text-ink">{children}</h2>
       {right}
     </div>
   );
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "dark";
   size?: "sm" | "md";
   icon?: ReactNode;
@@ -139,8 +142,8 @@ const BUTTON_VARIANT = {
 };
 
 const BUTTON_SIZE = {
-  sm: "h-8 px-3 text-[12px]",
-  md: "h-9 px-4 text-[13px]",
+  sm: "h-11 px-3.5 text-[15px] md:h-9",
+  md: "h-11 px-4 text-[15px]",
 };
 
 export function Button({
@@ -154,7 +157,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-semibold transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
         BUTTON_VARIANT[variant],
         BUTTON_SIZE[size],
         className,
@@ -167,31 +170,28 @@ export function Button({
   );
 }
 
+/** A magnitude bar. A single value fills from zero; a range fills only its own stretch. */
 export function RangeBar({
   low,
   high,
   ceiling,
-  tone = "amber",
+  tone = "gap",
   className,
 }: {
   low: number | null;
   high: number | null;
   ceiling: number;
-  tone?: "amber" | "blue" | "green";
+  /** navy = volumes on record, blue = estimates, gap = undeclared use or its tax */
+  tone?: "gap" | "blue" | "navy";
   className?: string;
 }) {
-  const safeCeiling = ceiling > 0 ? ceiling : 1;
-  const left = Math.max(0, Math.min(100, ((low ?? 0) / safeCeiling) * 100));
-  const right = Math.max(0, Math.min(100, ((high ?? 0) / safeCeiling) * 100));
-  const width = Math.max(1.5, right - left);
-  const colour =
-    tone === "blue" ? "bg-blue-500" : tone === "green" ? "bg-green-700" : "bg-amber-500";
+  const at = (value: number) => Math.max(0, Math.min(100, (value / (ceiling > 0 ? ceiling : 1)) * 100));
+  const left = low === high ? 0 : at(low ?? 0);
+  const width = Math.max(1.5, at(high ?? 0) - left);
+  const colour = tone === "blue" ? "bg-blue-500" : tone === "navy" ? "bg-navy-900" : "bg-gap";
   return (
-    <div className={cn("h-1.5 overflow-hidden rounded-full bg-subtle", className)}>
-      <div
-        className={cn("h-full rounded-full", colour)}
-        style={{ marginLeft: `${left}%`, width: `${width}%` }}
-      />
+    <div className={cn("h-1.5 overflow-hidden rounded-sm bg-subtle", className)}>
+      <div className={cn("h-full rounded-sm", colour)} style={{ marginLeft: `${left}%`, width: `${width}%` }} />
     </div>
   );
 }
@@ -213,12 +213,12 @@ export function Stat({
 }) {
   return (
     <div className={cn("rounded-xl border border-line bg-surface p-4", className)}>
-      <p className="text-[12px] font-medium leading-4 text-ink-2">{label}</p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <p className="font-display text-[30px] leading-8 tracking-[-0.6px] text-ink">{value}</p>
-        {unit && <p className="text-[12px] text-ink-3">{unit}</p>}
+      <p className="text-[15px] font-medium leading-5 text-ink-2">{label}</p>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+        <p className="text-[30px] font-semibold leading-9 text-ink">{value}</p>
+        {unit && <p className="text-[14px] text-ink-3">{unit}</p>}
       </div>
-      {sub && <div className="mt-2 text-[12px] leading-4 text-ink-3">{sub}</div>}
+      {sub && <div className="mt-1 text-[14px] leading-5 text-ink-3">{sub}</div>}
       {badge && <div className="mt-3">{badge}</div>}
     </div>
   );
@@ -244,7 +244,7 @@ export function InfoNote({
   return (
     <div
       className={cn(
-        "flex gap-2 rounded-lg border px-3 py-2.5 text-[12px] leading-[17px]",
+        "flex gap-2.5 rounded-lg border px-3.5 py-3 text-[14px] leading-5",
         palette[tone],
         className,
       )}
@@ -267,10 +267,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-bg/60 px-8 py-10 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-bg/60 px-5 py-8 text-center">
       {icon && <div className="mb-3 text-ink-3">{icon}</div>}
-      <h3 className="text-[14px] font-semibold text-ink">{title}</h3>
-      <div className="mt-2 max-w-[460px] text-[12px] leading-[18px] text-ink-2">{children}</div>
+      <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
+      <div className="mt-2 max-w-[460px] text-[15px] leading-[22px] text-ink-2">{children}</div>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -278,7 +278,7 @@ export function EmptyState({
 
 export function LoadingBlock({ label = "Loading data" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 rounded-xl border border-line bg-surface px-6 py-10 text-[12px] text-ink-3">
+    <div className="flex items-center justify-center gap-3 rounded-xl border border-line bg-surface px-6 py-10 text-[15px] text-ink-3" role="status">
       <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-blue-700" />
       {label}
     </div>
@@ -287,11 +287,11 @@ export function LoadingBlock({ label = "Loading data" }: { label?: string }) {
 
 export function ErrorBlock({ message, retry }: { message: string; retry?: () => void }) {
   return (
-    <div className="rounded-xl border border-red-100 bg-red-100/50 px-4 py-3 text-[12px] leading-[18px] text-red-700">
-      <p className="font-medium">The backend did not answer.</p>
+    <div className="rounded-xl border border-red-100 bg-red-100/50 px-4 py-3 text-[15px] leading-[22px] text-red-700" role="alert">
+      <p className="font-medium">This could not be loaded.</p>
       <p className="mt-1">{message}</p>
       {retry && (
-        <button className="mt-2 underline" onClick={retry}>
+        <button className="mt-1 min-h-11 font-semibold underline md:min-h-0" onClick={retry}>
           Try again
         </button>
       )}

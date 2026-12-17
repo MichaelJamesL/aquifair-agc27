@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare tunnel for AquiFair staging
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cloudflared
+ExecStart=/opt/aquifair/bin/cloudflared --no-autoupdate --config /etc/cloudflared/aquifair-staging.yml tunnel run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

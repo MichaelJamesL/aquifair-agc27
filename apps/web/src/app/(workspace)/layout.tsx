@@ -9,7 +9,7 @@ import { MapView } from "@/map/MapView";
  */
 export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="legacy flex h-full flex-col">
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <LayersPanel />

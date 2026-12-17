@@ -12,7 +12,6 @@ import {
   HelpCircle,
   Hospital,
   Hotel,
-  Layers,
   ShieldAlert,
   Warehouse,
 } from "lucide-react";
@@ -21,13 +20,14 @@ import { api, failedFilters } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { num } from "@/lib/format";
 import { useRole } from "@/components/neraca/role-context";
+import { MapWorkspace } from "@/components/neraca/map-workspace";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   ErrorBlock,
+  InfoNote,
   LoadingBlock,
   cn,
 } from "@/components/neraca/ui";
@@ -55,13 +55,21 @@ function classBadge(lead: Lead): string | null {
   return lead.use_class_basis?.startsWith("Overture") ? "POI only" : "estate only";
 }
 
+// `at` is where the zone name sits on the map, placed by hand inside the zone
 const ZONE_LEGEND = [
-  { key: "safe", label: "Safe", colour: "#9ccff0" },
-  { key: "vulnerable", label: "Vulnerable", colour: "#f6eb8c" },
-  { key: "critical", label: "Critical", colour: "#f4a3a3" },
-  { key: "damaged", label: "Damaged", colour: "#e0393e" },
-  { key: "recharge", label: "Recharge", colour: "#9be27a" },
+  { key: "safe", label: "Safe", colour: "#3f93e6", at: [110.6085, -7.065] },
+  { key: "vulnerable", label: "Vulnerable", colour: "#f6eb8c", at: [110.539, -7.012] },
+  { key: "critical", label: "Critical", colour: "#f4a3a3", at: [110.531, -6.871] },
+  { key: "damaged", label: "Damaged", colour: "#e0393e", at: [110.4206, -6.972] },
+  { key: "recharge", label: "Recharge", colour: "#9be27a", at: [110.32, -7.057] },
 ];
+const ZONE_OPACITY = 0.42;
+// the key shows the colour as it looks on the map: the zone colour over the basemap's land
+const ZONE_KEY = ZONE_LEGEND.map((zone) => ({
+  ...zone,
+  colour: `color-mix(in srgb, ${zone.colour} ${ZONE_OPACITY * 100}%, #f3f5f8)`,
+}));
+const WELL_COLOUR = "#7f1d1d";
 
 const FILTERS = [
   { key: "1", label: "New roof since 2022, at least 1,000 m²" },
@@ -88,27 +96,40 @@ function CoverageTip({ properties }: { properties: Record<string, unknown> }) {
   const regency = String(properties.regency ?? "");
   return (
     <div className="space-y-0.5">
-      <p className="text-[12.5px] font-semibold leading-4 text-ink">{String(properties.kecamatan ?? "")}</p>
-      <p className="text-[11px] text-ink-3">{regency}</p>
+      <p className="text-[15px] font-semibold leading-5 text-ink">{String(properties.kecamatan ?? "")}</p>
+      <p className="text-[13px] text-ink-3">{regency}</p>
       {coverage == null ? (
-        <p className="pt-1 text-[11.5px] leading-4">
+        <p className="pt-1 text-[14px] leading-5">
           No piped-coverage figure per district is published here, so a hotel, mall or hospital cannot pass filter 4.
         </p>
       ) : (
         <>
-          <p className="pt-1 text-[11.5px] leading-4">
-            <span className="font-mono font-medium text-ink">{Math.round(coverage * 100)} %</span> piped coverage,{" "}
+          <p className="pt-1 text-[14px] leading-5">
+            <span className="font-semibold text-ink">{Math.round(coverage * 100)} %</span> piped coverage,{" "}
             {String(properties.year ?? "")}
           </p>
-          <p className="text-[11.5px] leading-4">
+          <p className="text-[14px] leading-5">
             {coverage < 0.5
               ? "Below 50 %: hotels, malls and hospitals here pass filter 4."
               : "50 % or more: hotels, malls and hospitals here fail filter 4."}
           </p>
-          {COVERAGE_BASIS[regency] && <p className="text-[10.5px] leading-[14px] text-ink-3">{COVERAGE_BASIS[regency]}</p>}
+          {COVERAGE_BASIS[regency] && <p className="text-[13px] leading-[18px] text-ink-3">{COVERAGE_BASIS[regency]}</p>}
         </>
       )}
     </div>
+  );
+}
+
+function Swatches({ items }: { items: readonly { label: string; colour: string }[] }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1">
+      {items.map((item) => (
+        <li key={item.label} className="flex items-center gap-1.5 whitespace-nowrap text-[14px] leading-5 text-ink-2">
+          <span className="size-3.5 shrink-0 rounded-sm border border-line-strong" style={{ backgroundColor: item.colour }} />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -121,11 +142,11 @@ const LAYERS: { key: LayerKey; label: string }[] = [
   { key: "leads", label: "Leads (inspector only)" },
 ];
 
-function CountTile({ value, label }: { value: string; label: string }) {
+function Count({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-lg bg-bg px-2.5 py-2">
-      <p className="font-display text-[20px] leading-6 tracking-[-0.3px] text-ink">{value}</p>
-      <p className="mt-0.5 text-[10px] leading-3 text-ink-3">{label}</p>
+    <div className="flex flex-col-reverse">
+      <dt className="text-[13px] leading-[18px] text-ink-3">{label}</dt>
+      <dd className="text-[24px] font-semibold leading-7 text-ink">{value}</dd>
     </div>
   );
 }
@@ -167,7 +188,7 @@ export default function LeadsPage() {
   );
   const summaryState = useApi("leads-public-summary", (signal) => api.leadSummary(signal));
   const hitState = useApi(`lead-hits-${role}`, (signal) =>
-    isInspector ? api.hitRate(role, signal) : Promise.resolve([]),
+    isInspector ? api.hitRate(role, signal) : Promise.resolve(null),
   );
 
   const candidates = useMemo(() => leadsState.data?.items ?? [], [leadsState.data]);
@@ -236,7 +257,8 @@ export default function LeadsPage() {
         data: (zonesState.data as GeoJSON.FeatureCollection | null) ?? null,
         visible: layers.zones,
         layers: [
-          { id: "zones-fill", type: "fill", paint: { "fill-color": zoneColour as never, "fill-opacity": 0.42 } },
+          { id: "zones-fill", type: "fill", paint: { "fill-color": zoneColour as never, "fill-opacity": ZONE_OPACITY } },
+          { id: "zones-line", type: "line", paint: { "line-color": "#64748b", "line-width": 0.4 } },
         ],
       },
       {
@@ -275,6 +297,31 @@ export default function LeadsPage() {
         ],
       },
       {
+        // its own source: if the label font cannot load, only the names are lost
+        id: "zone-names",
+        data: {
+          type: "FeatureCollection",
+          features: ZONE_LEGEND.map((zone) => ({
+            type: "Feature",
+            properties: { name: zone.label },
+            geometry: { type: "Point", coordinates: zone.at },
+          })),
+        },
+        visible: layers.zones,
+        layers: [
+          {
+            id: "zone-name",
+            type: "symbol",
+            layout: {
+              "text-field": ["get", "name"],
+              "text-font": ["Noto Sans Bold"],
+              "text-size": 13,
+            },
+            paint: { "text-color": "#0f1c33", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+          },
+        ],
+      },
+      {
         id: "wells",
         data: wells,
         visible: layers.wells,
@@ -282,7 +329,7 @@ export default function LeadsPage() {
           {
             id: "wells-dot",
             type: "circle",
-            paint: { "circle-radius": 2.2, "circle-color": "#7f1d1d", "circle-opacity": 0.8 },
+            paint: { "circle-radius": 2.2, "circle-color": WELL_COLOUR, "circle-opacity": 0.8 },
           },
         ],
       },
@@ -322,24 +369,16 @@ export default function LeadsPage() {
   const toggleClass = (key: string) =>
     setActiveClasses((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
 
-  return (
-    <div className="grid h-[calc(100vh-56px)] grid-cols-[320px_minmax(0,1fr)_400px] overflow-hidden">
-      <aside className="flex min-h-0 flex-col gap-[18px] overflow-y-auto border-r border-line bg-surface px-5 pb-4 pt-5">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[18px] font-semibold leading-6 text-ink">Inspection leads</h1>
-          <p className="text-[13px] leading-[19px] text-ink-2">
-            New large water users inside zones where no new well permit can be issued. Each lead is a
-            reason to visit, not a finding.
-          </p>
-        </div>
-
-        {isInspector && (
-          <div className="flex flex-col gap-1.5">
-            <p className="text-[12px] font-medium leading-4 text-ink-2">Show roofs that pass</p>
+  const controls = (
+    <>
+      {isInspector && (
+        <fieldset>
+          <legend className="text-[15px] font-semibold text-ink">Show roofs that pass</legend>
+          <div className="mt-1">
             {FILTERS.map((filter) => {
               const locked = filter.key === "1"; // every candidate is a new roof
               return (
-                <label key={filter.key} className="flex cursor-pointer items-start gap-2 py-[3px] text-[12px] leading-4 text-ink">
+                <label key={filter.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2 text-[15px] leading-5 text-ink xl:min-h-0 xl:py-1.5">
                   <input
                     type="checkbox"
                     checked={locked || checked.includes(filter.key)}
@@ -349,88 +388,91 @@ export default function LeadsPage() {
                         current.includes(filter.key) ? current.filter((key) => key !== filter.key) : [...current, filter.key],
                       )
                     }
-                    className="mt-px size-[14px] shrink-0 accent-blue-700"
+                    className="mt-px size-[18px] shrink-0 accent-blue-700"
                   />
-                  <span className="w-3 shrink-0 font-mono text-[10px] leading-4 text-ink-3">{filter.key}</span>
-                  <span className="flex-1">{filter.label}</span>
-                  <span className="font-mono text-[11px] text-ink-3">
+                  <span className="flex-1">
+                    {filter.key}. {filter.label}
+                  </span>
+                  <span className="text-ink-3">
                     {num(candidates.filter((lead) => lead.filters[filter.key] !== false).length)}
                   </span>
                 </label>
               );
             })}
-            <p className="text-[11px] leading-[16px] text-ink-3">
-              {num(allLeads.length)} roofs pass the ticked filters; leads pass all four. Unknown-class site checks:
-              tick only 3, then pick Unknown.
-            </p>
           </div>
-        )}
+          <p className="mt-1 text-[14px] leading-5 text-ink-3">
+            {num(allLeads.length)} roofs pass the ticked filters; leads pass all four. Unknown-class site checks: tick
+            only 3, then pick Unknown.
+          </p>
+        </fieldset>
+      )}
 
-        <div className="flex flex-col gap-2">
-          <p className="text-[12px] font-medium leading-4 text-ink-2">Water-use class</p>
-          <div className="flex flex-wrap gap-1.5">
-            {USE_CLASSES.map((item) => {
-              const Icon = item.icon;
-              const active = activeClasses.includes(item.key);
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleClass(item.key)}
-                  className={cn(
-                    "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-[12px] leading-4 transition-colors",
-                    active ? "border-blue-700 bg-blue-50 text-blue-700" : "border-line-strong bg-surface text-ink-2 hover:bg-bg",
-                  )}
-                >
-                  <span className="size-2 rounded-full" style={{ backgroundColor: item.colour }} />
-                  <Icon size={14} className={active ? "text-blue-700" : "text-ink-3"} />
-                  <span className="font-medium text-ink">{item.label}</span>
-                  <span className={active ? "text-blue-700" : "text-ink-3"}>{classCounts[item.key] ?? 0}</span>
-                </button>
-              );
-            })}
-          </div>
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Water-use class</legend>
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {USE_CLASSES.map((item) => {
+            const Icon = item.icon;
+            const active = activeClasses.includes(item.key);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleClass(item.key)}
+                className={cn(
+                  "flex h-11 items-center gap-2 rounded-md border px-2.5 text-[15px] font-medium text-ink transition-colors xl:h-9",
+                  active ? "border-blue-700 bg-blue-100" : "border-line-strong bg-surface hover:bg-bg",
+                )}
+              >
+                <Icon size={17} className="shrink-0" style={{ color: item.colour }} />
+                <span className="truncate">{item.label}</span>
+                <span className="ml-auto text-ink-3">{classCounts[item.key] ?? 0}</span>
+              </button>
+            );
+          })}
         </div>
+      </fieldset>
 
-        <div className="flex flex-col gap-1.5">
-          <p className="text-[12px] font-medium leading-4 text-ink-2">Layers</p>
+      <fieldset>
+        <legend className="text-[15px] font-semibold text-ink">Layers</legend>
+        <div className="mt-1">
           {LAYERS.map((item) => (
-            <label key={item.key} className="flex cursor-pointer items-center gap-2.5 rounded-md py-[5px] text-[13px] text-ink">
+            <label key={item.key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] leading-5 text-ink xl:min-h-8">
               <input
                 type="checkbox"
                 checked={layers[item.key]}
                 disabled={item.key === "leads" && !isInspector}
                 onChange={() => setLayers((current) => ({ ...current, [item.key]: !current[item.key] }))}
-                className="size-[14px] shrink-0 accent-blue-700"
+                className="size-[18px] shrink-0 accent-blue-700"
               />
               {item.label}
             </label>
           ))}
         </div>
+      </fieldset>
 
-        <div className="rounded-lg bg-bg px-3 py-3">
-          <p className="text-[12px] font-medium leading-4 text-ink">Which sites become leads</p>
-          {funnel.length > 0 ? (
-            <ol className="mt-2 space-y-1.5">
-              {funnel.map((step) => (
-                <li key={step.step} className="flex items-baseline gap-2 text-[11px] leading-[16px] text-ink-2">
-                  <span className="w-7 shrink-0 font-mono text-[10px] text-ink-3">{step.step === "unknown" ? "?" : step.step}</span>
-                  <span className="flex-1">{step.label}</span>
-                  <span className="font-mono text-[12px] font-medium text-ink">{num(step.count)}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-[11px] leading-[16px] text-ink-3">{reason ?? "Loading the filter counts…"}</p>
-          )}
-          <details className="group mt-2 border-t border-line pt-2">
-            <summary className="cursor-pointer list-none text-[11px] font-medium leading-4 text-blue-700">
-              <span className="group-open:hidden">How the filters work</span>
-              <span className="hidden group-open:inline">Hide details</span>
-            </summary>
+      <div className="border-t border-line pt-4">
+        <h2 className="text-[15px] font-semibold text-ink">Which sites become leads</h2>
+        {funnel.length > 0 ? (
+          <ol className="mt-2 space-y-2">
+            {funnel.map((step) => (
+              <li key={step.step} className="flex items-baseline gap-2 text-[14px] leading-5 text-ink-2">
+                <span className="w-7 shrink-0 text-ink-3">{step.step === "unknown" ? "?" : step.step}</span>
+                <span className="flex-1">{step.label}</span>
+                <span className="text-[15px] font-semibold text-ink">{num(step.count)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-2 text-[14px] leading-5 text-ink-3">{reason ?? "Loading the filter counts…"}</p>
+        )}
+        <details className="group mt-2 text-[14px] leading-5 text-ink-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold text-blue-700 xl:min-h-8">
+            <span className="group-open:hidden">How the filters work</span>
+            <span className="hidden group-open:inline">Hide details</span>
+          </summary>
           {detector && (
-            <p className="mt-2 text-[11px] leading-[16px] text-ink-3">
+            <p>
               Step 1 roof detector, tested on the half of the map it did not learn from:{" "}
               {Math.round(detector.accuracy * 100)} % correct, {Math.round(detector.roof_recall * 100)} % of known
               roofs found.
@@ -443,24 +485,75 @@ export default function LeadsPage() {
                   `as a building in 2022.`}
             </p>
           )}
-          <p className="mt-2 border-t border-line pt-2 text-[11px] leading-[16px] text-ink-3">
-            Four filters, no weighted score. Filter 4 is a proxy until PDAM releases coverage per
-            village, and is not applied to factories: PDAM sold industry 0.22 Mm³ in 2022 (Semarang City
-            Bylaw 4/2024), so household piped coverage says little about a factory.
+          <p className="mt-2">
+            Four filters, no weighted score. Filter 4 is a proxy until PDAM releases coverage per village, and is not
+            applied to factories: PDAM sold industry 0.22 Mm³ in 2022 (Semarang City Bylaw 4/2024), so household piped
+            coverage says little about a factory.
           </p>
+        </details>
+      </div>
+
+      <p className="mt-auto text-[13px] leading-[18px] text-ink-3">
+        Zones and wells: Central Java ESDM office 2022 map under ESDM Ministerial Regulation 31/2018, digitised from the
+        vector PDF. New roofs: Sentinel-2 2021–2026. Class: OpenStreetMap, then Overture places. Coverage: BPS Semarang
+        City 2024, Demak open-data portal 2025.
+      </p>
+    </>
+  );
+
+  const legend = (
+    <div className="space-y-3 md:rounded-lg md:bg-surface md:p-3.5 md:shadow-pop">
+      {layers.coverage && (
+        <div>
+          <p className="text-[15px] font-semibold leading-5 text-ink">Piped water coverage per district · filter 4 proxy</p>
+          <Swatches items={[...COVERAGE_CLASSES, { label: "no data", colour: COVERAGE_NO_DATA }]} />
+          <details className="mt-1 text-[14px] leading-5 text-ink-3">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-700 md:min-h-7">What it shows</summary>
+            Share of a district on PDAM pipes: Semarang City 2023, Demak Regency 2025. Below 50 % counts as outside the
+            network for hotels, malls and hospitals; factories are not checked. Hover or tap a district for its value.
           </details>
         </div>
+      )}
+      <div>
+        <p className="text-[15px] font-semibold leading-5 text-ink">Groundwater conservation zone · ESDM 2022</p>
+        <Swatches items={ZONE_KEY} />
+        <details className="mt-1 text-[14px] leading-5 text-ink-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue-700 md:min-h-7">What the zones mean</summary>
+          Critical: new wells only for non-industrial use, with volume caps. Damaged: no new abstraction, PDAM only.
+          The 2022 map marks {num(wellsState.data?.items.length ?? 0)} &ldquo;drilled wells&rdquo;. Coast
+          fitted to OpenStreetMap: reclaimed land the 2022 map leaves out takes the nearest zone.
+        </details>
+      </div>
+      {(layers.wells || (layers.leads && isInspector)) && (
+        <ul className="flex flex-wrap gap-x-3.5 gap-y-1 border-t border-line pt-2.5 text-[14px] leading-5 text-ink-2">
+          {layers.leads && isInspector && (
+            <li className="flex items-center gap-1.5">
+              <span className="flex gap-0.5">
+                {USE_CLASSES.filter((item) => classCounts[item.key]).map((item) => (
+                  <span key={item.key} className="size-3 rounded-full" style={{ backgroundColor: item.colour }} />
+                ))}
+              </span>
+              Lead, coloured by water-use class
+            </li>
+          )}
+          {layers.wells && (
+            <li className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full" style={{ backgroundColor: WELL_COLOUR }} />
+              Drilled well, 2022 map
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
 
-        <div className="flex-1" />
-
-        <p className="text-[11px] leading-[15px] text-ink-3">
-          Zones and wells: Central Java ESDM office 2022 map under ESDM Ministerial Regulation 31/2018, digitised from the
-          vector PDF. New roofs: Sentinel-2 2021–2026. Class: OpenStreetMap, then Overture places. Coverage: BPS Semarang
-          City 2024, Demak open-data portal 2025.
-        </p>
-      </aside>
-
-      <section className="relative min-h-0 overflow-hidden bg-sea">
+  return (
+    <MapWorkspace
+      title="Inspection leads"
+      intro="New large water users inside zones where no new well permit can be issued. Each lead is a reason to visit, not a finding."
+      controlsLabel={isInspector ? "Filters and layers" : "Classes and layers"}
+      controls={controls}
+      map={
         <OverlayMap
           overlays={overlays}
           bounds={BOUNDS}
@@ -469,195 +562,138 @@ export default function LeadsPage() {
           hoverLayers={["coverage-fill"]}
           tooltip={(_, feature) => <CoverageTip properties={feature.properties ?? {}} />}
         />
-
-        {!isInspector && (
-          <div className="absolute left-4 top-4 z-10 w-[360px]">
-            <Card className="shadow-pop">
-              <div className="flex items-center gap-2">
-                <Badge tone="amber" dot>
-                  Inspector only
-                </Badge>
-                <span className="text-[11px] text-ink-3">Risk R7</span>
-              </div>
-              <p className="mt-2 text-[12px] leading-[18px] text-ink-2">
-                Lead points and addresses are withheld. The public view gets counts per district (right).
-              </p>
-              <Button
-                variant="primary"
-                size="sm"
-                className="mt-3"
-                icon={<ShieldAlert size={14} />}
-                onClick={() => setRole("inspector")}
-              >
-                Switch to inspector
-              </Button>
-            </Card>
-          </div>
-        )}
-
-        <div className="absolute bottom-4 left-4 z-10 flex w-[380px] flex-col gap-2">
-        {layers.coverage && (
-          <div className="rounded-xl bg-surface p-3.5 shadow-pop">
-            <p className="text-[12px] font-medium leading-4 text-ink">Piped water coverage per district · filter 4 proxy</p>
-            <div className="mt-2.5 grid grid-cols-5 gap-2">
-              {[...COVERAGE_CLASSES, { label: "no data", colour: COVERAGE_NO_DATA }].map((item) => (
-                <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-ink-2">
-                  <span className="size-2.5 shrink-0 rounded-[2px] border border-line" style={{ backgroundColor: item.colour }} />
-                  {item.label}
-                </span>
-              ))}
+      }
+      legend={legend}
+      notice={
+        isInspector ? null : (
+          <div className="md:rounded-lg md:bg-surface md:p-4 md:shadow-pop">
+            <div className="flex items-center gap-2">
+              <Badge tone="amber">Inspector only</Badge>
+              <span className="text-[14px] text-ink-3">Risk R7</span>
             </div>
-            <p className="mt-2.5 border-t border-line pt-2 text-[10px] leading-[15px] text-ink-3">
-              Share of a district on PDAM pipes: Semarang City 2023, Demak Regency 2025. Below 50 % counts as outside the
-              network for hotels, malls and hospitals; factories are not checked. Hover a district for its value.
+            <p className="mt-2 text-[15px] leading-[21px] text-ink-2">
+              Lead points and addresses are withheld. The public view gets counts per district.
             </p>
+            <Button variant="primary" size="md" className="mt-3" icon={<ShieldAlert size={18} />} onClick={() => setRole("inspector")}>
+              Switch to inspector
+            </Button>
           </div>
-        )}
-        <div className="rounded-xl bg-surface p-3.5 shadow-pop">
-          <div className="flex items-center gap-2">
-            <Layers size={14} className="text-ink-3" />
-            <p className="text-[12px] font-medium leading-4 text-ink">Groundwater conservation zone · ESDM 2022</p>
-          </div>
-          <div className="mt-2.5 grid grid-cols-5 gap-2">
-            {ZONE_LEGEND.map((zone) => (
-              <span key={zone.key} className="flex items-center gap-1.5 text-[11px] text-ink-2">
-                <span className="size-2.5 rounded-[2px] border border-line" style={{ backgroundColor: zone.colour }} />
-                {zone.label}
-              </span>
-            ))}
-          </div>
-          <p className="mt-2.5 border-t border-line pt-2 text-[10px] leading-[15px] text-ink-3">
-            Critical: new wells only for non-industrial use, with volume caps. Damaged: no new abstraction,
-            PDAM only. Dark dots: the map&apos;s {num(wellsState.data?.items.length ?? 0)} &ldquo;drilled wells&rdquo;
-            markers. Coast fitted to OpenStreetMap: reclaimed land the 2022 map leaves out takes the nearest zone.
-          </p>
-        </div>
-        </div>
-      </section>
+        )
+      }
+    >
+      <div className="border-b border-line px-4 pb-4 pt-5 md:px-5">
+        <h2 className="text-[20px] font-semibold leading-6 text-ink">{isInspector ? "Lead list" : "Leads per district"}</h2>
+        <p className="mt-1 text-[15px] leading-5 text-ink-3">
+          {isInspector
+            ? checked.length === 3
+              ? "Sorted by district. Nothing is ranked: every lead passed the same four filters."
+              : `Roofs passing filter ${["1", ...[...checked].sort()].join(", ")}: candidates, not all leads. The badge says which filter each one fails.`
+            : "Counts only; no addresses or coordinates."}
+        </p>
+        <dl className="mt-3 grid grid-cols-4 gap-2">
+          <Count value={num(isInspector ? inspectorLeads : totalLeads)} label="leads" />
+          <Count value={hitState.data ? num(visits) : "—"} label="visited" />
+          <Count value={hitState.data ? num(unregistered) : "—"} label="unregistered" />
+          <Count value={visits ? `${Math.round((100 * unregistered) / visits)}%` : "—"} label="hit rate" />
+        </dl>
+        {hitState.error && <p className="mt-2 text-[14px] leading-5 text-red-700">Field visits could not be loaded: {hitState.error}</p>}
+      </div>
 
-      <aside className="flex min-h-0 flex-col overflow-hidden border-l border-line bg-surface">
-        <div className="border-b border-line px-5 pb-4 pt-5">
-          <h2 className="text-[18px] font-semibold leading-6 text-ink">{isInspector ? "Lead list" : "Leads per district"}</h2>
-          <p className="mt-1 text-[12px] leading-4 text-ink-3">
-            {isInspector
-              ? checked.length === 3
-                ? "Sorted by district. Nothing is ranked: every lead passed the same four filters."
-                : `Roofs passing filter ${["1", ...[...checked].sort()].join(", ")}: candidates, not all leads. The badge says which filter each one fails.`
-              : "Counts only; no addresses or coordinates."}
-          </p>
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            <CountTile value={num(isInspector ? inspectorLeads : totalLeads)} label="leads" />
-            <CountTile value={isInspector ? num(visits) : "—"} label="visited" />
-            <CountTile value={isInspector ? num(unregistered) : "—"} label="unregistered" />
-            <CountTile value={isInspector && visits ? `${Math.round((100 * unregistered) / visits)}%` : "—"} label="hit rate" />
-          </div>
-        </div>
+      <div className="min-h-0 flex-1 px-4 pb-4 md:overflow-y-auto md:px-5">
+        {isInspector && leadsState.loading && !leadsState.data && <LoadingBlock label="Loading the lead list" />}
+        {isInspector && leadsState.error && <ErrorBlock message={leadsState.error} retry={leadsState.reload} />}
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {isInspector && leadsState.loading && !leadsState.data && <LoadingBlock label="Loading the lead list" />}
-          {isInspector && leadsState.error && <ErrorBlock message={leadsState.error} retry={leadsState.reload} />}
-
-          {!isInspector &&
-            (summaryState.data?.items.length ? (
-              <table className="w-full text-[12px]">
-                <thead>
-                  <tr className="border-b border-line text-left text-[11px] text-ink-3">
-                    <th className="py-1.5 font-medium">District</th>
-                    <th className="py-1.5 font-medium">By class</th>
-                    <th className="py-1.5 text-right font-medium">Leads</th>
+        {!isInspector &&
+          (summaryState.data?.items.length ? (
+            <table className="w-full text-[15px] leading-5">
+              <thead>
+                <tr className="border-b border-line-strong text-left text-[14px] text-ink-3">
+                  <th className="py-2.5 font-semibold">District</th>
+                  <th className="py-2.5 font-semibold">By class</th>
+                  <th className="py-2.5 text-right font-semibold">Leads</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaryState.data.items.map((row) => (
+                  <tr key={row.district} className="border-b border-line last:border-b-0">
+                    <td className="py-2.5 font-medium text-ink">{row.district}</td>
+                    <td className="py-2.5 capitalize text-ink-3">
+                      {Object.entries(row.by_use_class)
+                        .map(([key, value]) => `${key} ${value}`)
+                        .join(" · ")}
+                    </td>
+                    <td className="py-2.5 text-right font-semibold text-ink">{row.leads}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {summaryState.data.items.map((row) => (
-                    <tr key={row.district} className="border-b border-line last:border-b-0">
-                      <td className="py-2 text-ink">{row.district}</td>
-                      <td className="py-2 text-[11px] capitalize text-ink-3">
-                        {Object.entries(row.by_use_class)
-                          .map(([key, value]) => `${key} ${value}`)
-                          .join(" · ")}
-                      </td>
-                      <td className="py-2 text-right font-mono text-ink">{row.leads}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <EmptyState title="No district counts" icon={<ShieldAlert size={20} />}>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="pt-4">
+              <EmptyState title="No district counts" icon={<ShieldAlert size={24} />}>
                 {reason ?? "Loading district counts…"}
               </EmptyState>
-            ))}
+            </div>
+          ))}
 
-          {isInspector && leadsState.data && leads.length === 0 && (
-            <EmptyState title="No lead matches the class filter" icon={<Building size={20} />}>
+        {isInspector && leadsState.data && leads.length === 0 && (
+          <div className="pt-4">
+            <EmptyState title="No lead matches the class filter" icon={<Building size={24} />}>
               Clear the class filter to see every lead.
             </EmptyState>
-          )}
+          </div>
+        )}
 
-          {isInspector && leads.length > 0 && (
-            <ul className="flex flex-col">
-              {leads.map((lead) => (
-                <li key={lead.id} className="border-b border-line py-3 last:border-b-0">
-                  <Link href={`/leads/${lead.id}`} className="flex items-start gap-2 text-left hover:text-blue-700">
-                    <span
-                      className="mt-1.5 size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: USE_CLASSES.find((c) => c.key === lead.use_class)?.colour }}
-                    />
+        {isInspector && leads.length > 0 && (
+          <ul>
+            {leads.map((lead) => {
+              const use = USE_CLASSES.find((item) => item.key === lead.use_class) ?? USE_CLASSES[5];
+              const Icon = use.icon;
+              const badge = classBadge(lead);
+              return (
+                <li key={lead.id} className="border-b border-line last:border-b-0">
+                  <Link href={`/leads/${lead.id}`} className="-mx-2 flex items-start gap-3 rounded-md px-2 py-3 hover:bg-bg">
+                    <Icon size={20} className="mt-0.5 shrink-0" style={{ color: use.colour }} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-[13px] font-medium capitalize text-ink">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-semibold capitalize leading-6 text-ink">
                         {lead.use_class} · {lead.district}
-                        {classBadge(lead) && (
-                          <Badge tone={lead.labels.use_class === "WEAK" && !failedFilters(lead).length ? "amber" : "gray"} className="h-[18px] px-1.5 text-[10px] normal-case">
-                            {classBadge(lead)}
+                        {badge && (
+                          <Badge tone={lead.labels.use_class === "WEAK" && !failedFilters(lead).length ? "amber" : "gray"} className="normal-case">
+                            {badge}
                           </Badge>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-[11px] text-ink-3">
+                      <span className="mt-0.5 block text-[14px] leading-5 text-ink-3">
                         {num(lead.footprint_m2)} m² new roof · since {lead.built_year} · {lead.zone ? `${lead.zone} zone` : "not in a closed zone"} ·{" "}
                         {lead.pdam_coverage == null ? "coverage unknown" : `${Math.round(lead.pdam_coverage * 100)}% piped`}
                       </span>
                     </span>
-                    <ArrowRight size={14} className="mt-1 shrink-0 text-ink-3" />
+                    <ArrowRight size={18} className="mt-1 shrink-0 text-ink-3" />
                   </Link>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
+        )}
 
-          {isInspector && (
-            <div className="mt-4 rounded-lg bg-bg p-3">
-              <div className="flex items-start gap-2">
-                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" />
-                <p className="text-[11px] leading-[16px] text-ink-2">
-                  A visit is not a verdict. Record what you find on the lead card so the hit rate (V6)
-                  can be measured.
-                </p>
-              </div>
-            </div>
-          )}
+        {isInspector && (
+          <InfoNote tone="amber" className="mt-4" icon={<AlertTriangle size={18} />}>
+            A visit is not a verdict. Record what you find on the lead card so the hit rate (V6) can be measured.
+          </InfoNote>
+        )}
 
-          <Link
-            href="/leads/validation"
-            className="mt-4 inline-flex items-center gap-1 text-[12px] font-medium text-blue-700"
-          >
-            How leads are checked <ArrowRight size={13} />
-          </Link>
-        </div>
+        <Link href="/leads/validation" className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline">
+          How leads are checked <ArrowRight size={17} />
+        </Link>
+      </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-3">
-          <p className="font-mono text-[10px] text-ink-3">
-            {isInspector ? `Showing ${leads.length} of ${allLeads.length}` : `${summaryState.data?.items.length ?? 0} districts`}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Download size={14} />}
-            disabled={!isInspector || leads.length === 0}
-            onClick={() => exportCsv(leads)}
-          >
-            Export list
-          </Button>
-        </div>
-      </aside>
-    </div>
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 md:px-5">
+        <p className="text-[14px] text-ink-3">
+          {isInspector ? `Showing ${leads.length} of ${allLeads.length}` : `${summaryState.data?.items.length ?? 0} districts`}
+        </p>
+        <Button icon={<Download size={17} />} disabled={!isInspector || leads.length === 0} onClick={() => exportCsv(leads)}>
+          Export list
+        </Button>
+      </div>
+    </MapWorkspace>
   );
 }

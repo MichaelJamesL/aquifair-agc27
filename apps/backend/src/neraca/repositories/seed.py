@@ -9,6 +9,7 @@ from neraca.domain.models import (
     AccountTerms,
     DeclaredUse,
     Estimate,
+    GroundGrid,
     Lead,
     RealisedTax,
     Region,
@@ -56,6 +57,7 @@ class SeedStore:
             "zone_wells": self._read_json("zone_wells.json"),
             "pdam_coverage": self._read_json("pdam_coverage.json"),
         }
+        self.ground = GroundGrid.model_validate(self._read_json("ground.json"))
         self._assert_source_links()
 
     def _read_json(self, name: str) -> Any:
@@ -138,6 +140,9 @@ class SeedStore:
             referenced.update(row["source_ids"])
         for realised in self.realised_tax.values():
             referenced.update(realised.source_ids)
+        ground = self.ground.layers
+        for layer in (ground.sinking, ground.height, ground.clay, ground.zone, ground.sea):
+            referenced.update(layer.source_ids)
         unknown = sorted(referenced - set(self.sources))
         if unknown:
             raise RuntimeError(f"seed data references unknown sources: {unknown}")

@@ -156,6 +156,7 @@ docs/           method reports and the app guide
 - **API**: read-only over the seed files, plus one write path: inspector field feedback, stored
   in PostgreSQL.
 - **Hosting**: Vercel for both apps and Neon for PostgreSQL (Singapore region).
+- **Staging**: <https://aquifair-staging.michaeliman.xyz>, deployed from `develop` ([`deploy/`](deploy/README.md)).
 
 ## Run it locally
 

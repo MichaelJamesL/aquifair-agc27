@@ -31,21 +31,17 @@ type Props = {
   /** Layers that show `tooltip` under the pointer and set feature-state `hover` (usable in paint). */
   hoverLayers?: string[];
   tooltip?: (layerId: string, feature: MapGeoJSONFeature) => ReactNode;
+  /** Called once with the new map, for markers the overlays cannot draw. */
+  onMap?: (map: MlMap) => void;
   className?: string;
 };
 
 type Tip = { x: number; y: number; left: boolean; up: boolean; content: ReactNode };
 
-// Esri light-gray canvas: no API key (CARTO's free tiles now return an "API key required" watermark).
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
-const BASEMAP = {
-  type: "raster" as const,
-  tiles: [`${ESRI}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`],
-  tileSize: 256,
-  maxzoom: 16,
-  attribution: "Esri, HERE, Garmin, © OpenStreetMap contributors",
-};
-const LABELS = { ...BASEMAP, tiles: [`${ESRI}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`] };
+// OpenStreetMap vector basemap, no API key. The overlays are fitted to the OSM coast (backend fit_coastline.py), so a
+// basemap with another coastline (Esri, CARTO raster) leaves gaps along the shore. The style is a recoloured copy of
+// OpenFreeMap "positron", kept local so the overlays still draw when the tile server is down.
+const BASEMAP = "/map/basemap-style.json";
 
 /** A light street basemap with GeoJSON overlays. Overlays are added in order (first = bottom). */
 export function OverlayMap({
@@ -55,6 +51,7 @@ export function OverlayMap({
   clickableLayers = [],
   hoverLayers = [],
   tooltip,
+  onMap,
   className,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -64,6 +61,7 @@ export function OverlayMap({
   const clickRef = useRef(onFeatureClick);
   const tooltipRef = useRef(tooltip);
   const hoveredRef = useRef<{ source: string; id: string | number } | null>(null);
+  const dataRef = useRef(new Map<string, OverlayLayer["data"]>());
   const [tip, setTip] = useState<Tip | null>(null);
   overlaysRef.current = overlays;
   clickRef.current = onFeatureClick;
@@ -82,8 +80,9 @@ export function OverlayMap({
     for (const overlay of overlaysRef.current) {
       const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
       const source = map.getSource(overlay.id) as GeoJSONSource | undefined;
-      if (source) source.setData(overlay.data ?? empty);
-      else map.addSource(overlay.id, { type: "geojson", data: overlay.data ?? empty, generateId: true });
+      if (source && dataRef.current.get(overlay.id) !== overlay.data) source.setData(overlay.data ?? empty);
+      else if (!source) map.addSource(overlay.id, { type: "geojson", data: overlay.data ?? empty, generateId: true });
+      dataRef.current.set(overlay.id, overlay.data);
       for (const layer of overlay.layers) {
         if (!map.getLayer(layer.id)) map.addLayer({ ...layer, source: overlay.id } as LayerSpecification);
         map.setLayoutProperty(layer.id, "visibility", overlay.visible === false ? "none" : "visible");
@@ -95,21 +94,17 @@ export function OverlayMap({
     if (!containerRef.current || mapRef.current) return;
     const map = new MlMap({
       container: containerRef.current,
-      style: {
-        version: 8,
-        sources: { basemap: BASEMAP, labels: LABELS },
-        layers: [
-          { id: "basemap", type: "raster", source: "basemap" },
-          { id: "labels", type: "raster", source: "labels" },
-        ],
-      },
+      style: BASEMAP,
       bounds,
       fitBoundsOptions: { padding: 24 },
       attributionControl: false,
+      // on phones the map sits in a scrolling page: one finger scrolls, two move the map
+      cooperativeGestures: window.matchMedia("(width < 48rem)").matches,
     });
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new AttributionControl({ compact: true }), "bottom-right");
     mapRef.current = map;
+    onMap?.(map);
     map.on("load", () => {
       readyRef.current = true;
       sync(map);
@@ -159,7 +154,7 @@ export function OverlayMap({
       <div ref={containerRef} className="h-full w-full" />
       {tip && (
         <div
-          className="pointer-events-none absolute z-30 w-max max-w-[280px] rounded-lg bg-surface px-3 py-2 text-[12px] leading-[17px] text-ink-2 shadow-pop"
+          className="pointer-events-none absolute z-30 w-max max-w-[280px] rounded-lg bg-surface px-3 py-2 text-[14px] leading-5 text-ink-2 shadow-pop"
           style={{
             left: tip.left ? undefined : tip.x + 14,
             right: tip.left ? `calc(100% - ${tip.x - 14}px)` : undefined,
