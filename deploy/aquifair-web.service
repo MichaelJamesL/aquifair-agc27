@@ -1,0 +1,14 @@
+[Unit]
+Description=AquiFair web app (staging)
+After=network.target
+
+[Service]
+User=aquifair
+WorkingDirectory=/opt/aquifair/current/web
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3010
+ExecStart=/opt/aquifair/node/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

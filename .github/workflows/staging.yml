@@ -1,0 +1,82 @@
+name: staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+
+env:
+  SITE: https://aquifair-staging.michaeliman.xyz
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://aquifair-staging.michaeliman.xyz
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Test the API
+        working-directory: apps/backend
+        run: |
+          uv sync --frozen --dev --python 3.12
+          uv run pytest
+          uv run mypy src
+
+      - name: Test and build the web app
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.SITE }}/api/v1
+        run: |
+          npm ci
+          node --test src/lib/ground.test.mjs
+          npm run build
+
+      - name: Pack the release
+        run: |
+          mkdir -p release/api
+          cd apps/backend
+          cp -r pyproject.toml uv.lock README.md alembic.ini migrations src data ../../release/api/
+          cd ../web
+          cp -r .next/standalone ../../release/web
+          cp -r .next/static ../../release/web/.next/static
+          cp -r public ../../release/web/public
+          test -f ../../release/web/server.js
+          tar czf ../../release.tgz -C ../../release api web
+
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          HOST: ${{ secrets.STAGING_HOST }}
+          PORT: ${{ secrets.STAGING_PORT }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # the key can only run deploy/deploy.sh on the server; the commit is its one argument
+          ssh -i ~/.ssh/staging -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "aquifair@$HOST" "$GITHUB_SHA" < release.tgz
+
+      - name: Check the public site
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 5 -o /dev/null "$SITE/pipes/block"
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 5 -o /dev/null "$SITE/api/v1/maps/ground"

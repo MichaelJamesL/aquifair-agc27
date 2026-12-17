@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // workspace layout reads the URL on the client, which would need extra Suspense boundaries.
   // the floating dev badge sits on top of the layers panel footnote
   devIndicators: false,
+  // a self-contained server for the staging VPS (deploy/)
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {
