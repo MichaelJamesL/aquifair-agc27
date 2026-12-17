@@ -492,7 +492,7 @@
       },
       "figure": {
         "displayName": "Figure",
-        "purpose": "Stops of the landing route line."
+        "purpose": "The running date on the landing page."
       },
       "headline": {
         "displayName": "Headline",
@@ -533,9 +533,9 @@
     ],
     "motion": [
       {
-        "name": "route-travel",
-        "value": "clip-path 1200ms cubic-bezier(0.16, 1, 0.3, 1) 300ms",
-        "purpose": "Landing route line, once on load; off with reduced motion."
+        "name": "column-rise",
+        "value": "2400ms, ease-out quart, drawn in WebGL",
+        "purpose": "Landing water column, once on load; off with reduced motion."
       },
       {
         "name": "panel-slide",
