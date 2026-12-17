@@ -448,5 +448,23 @@
     "label": "WEAK",
     "accessed": "2026-11-20",
     "note": "Points of interest with a category (CDLA-Permissive-2.0). Used for the use class of a new roof when OSM has no tag: a place within 30 m. Positions are geocoded listings, so the class is WEAK."
+  },
+  {
+    "id": "SARAH-2020",
+    "name": "Sarah et al. 2020: natural compaction of the Semarang-Demak alluvial plain",
+    "publisher": "Indonesian Journal on Geoscience 7(3), 273-289",
+    "url": "https://doi.org/10.17014/ijog.7.3.273-289",
+    "label": "WEAK",
+    "accessed": null,
+    "note": "Clay thickness at six boreholes on one west-east section, read off a figure: positions are good to about 1 km. The clay grid between and away from them is interpolated."
+  },
+  {
+    "id": "ESA-WORLDCOVER",
+    "name": "ESA WorldCover 10 m 2021 v200",
+    "publisher": "European Space Agency",
+    "url": "https://esa-worldcover.org/",
+    "label": "MEASURED",
+    "accessed": null,
+    "note": "CC BY 4.0. Water class: tells sea from land on the 200 m ground grid."
   }
 ]
