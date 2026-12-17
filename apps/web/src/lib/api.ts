@@ -107,6 +107,19 @@ export type TariffTable = {
   source_ids: string[];
 };
 
+export type ClassHint = {
+  predicted_class: string;
+  water_using_probability: number;
+  label: ProvenanceLabel;
+  source_id: string;
+  basis: string;
+};
+
+export function hintClassLabel(predicted: string): string {
+  if (predicted === "hotel_mall_hospital") return "hotel / mall / hospital";
+  return predicted.replaceAll("_", " ");
+}
+
 export type Lead = {
   id: string;
   district: string;
@@ -118,6 +131,7 @@ export type Lead = {
   built_year: number;
   use_class: string;
   use_class_basis: string | null;
+  class_hint: ClassHint | null;
   zone: string | null;
   /** filter number -> passed; null = not applied to this class (filter 4 for factories) */
   filters: Record<string, boolean | null>;
@@ -140,6 +154,15 @@ export type LeadCollection = {
   method: {
     detector?: { holdout: string; accuracy: number; roof_recall: number; non_roof_specificity: number };
     dropped?: Record<string, number>;
+    class_hint?: {
+      training_buildings: number;
+      factory_f1: number;
+      binary_macro_f1: number;
+      large_water_using_pr_auc: number;
+      unknown_f3_scored: number;
+      unknown_f3_high_priority_ge_70: number;
+      caveat: string;
+    };
     [key: string]: unknown;
   };
   items: Lead[];

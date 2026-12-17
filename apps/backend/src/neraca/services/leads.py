@@ -70,6 +70,14 @@ class LeadService:
             items = [lead for lead in items if lead.use_class is use_class]
         if zone:
             items = [lead for lead in items if lead.zone is zone]
+        if stage is LeadStage.UNKNOWN:
+            items.sort(
+                key=lambda lead: (
+                    -(lead.class_hint.water_using_probability if lead.class_hint else -1.0),
+                    -lead.footprint_m2,
+                    lead.id,
+                )
+            )
         return LeadCollection(
             status="available",
             funnel=list(self.seed.leads.funnel),

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, ClipboardCheck, MapPinned, ShieldAlert, X
 import {
   api,
   failedFilters,
+  hintClassLabel,
   leadImageUrl,
   postFeedback,
   type Feedback,
@@ -396,6 +397,15 @@ function LeadRecord({ lead }: { lead: Lead }) {
             <Fact term="Water-use class" label={lead.labels.use_class} note={lead.use_class_basis}>
               <span className="capitalize">{lead.use_class}</span>
             </Fact>
+            {lead.class_hint && (
+              <Fact term="Satellite hint" label={lead.class_hint.label} note={lead.class_hint.basis}>
+                <span className="capitalize">{hintClassLabel(lead.class_hint.predicted_class)}</span>
+                <span className="font-normal text-ink-3">
+                  {" "}
+                  ({Math.round(lead.class_hint.water_using_probability * 100)}% water-using score)
+                </span>
+              </Fact>
+            )}
             <Fact term="PDAM supply" label={lead.labels.pdam_status}>
               <span className="font-normal">{lead.pdam_status}</span>
             </Fact>

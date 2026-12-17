@@ -233,6 +233,18 @@ class BillingCheck(BaseModel):
     history: list[BillingYear] = Field(default_factory=list)
 
 
+class ClassHint(BaseModel):
+    """Satellite-embedding typology hint for an untagged ('unknown') roof: WEAK priority aid, never a lead tag."""
+
+    model_config = ConfigDict(frozen=True)
+
+    predicted_class: str
+    water_using_probability: float
+    label: ProvenanceLabel
+    source_id: str
+    basis: str
+
+
 class Lead(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -246,6 +258,7 @@ class Lead(BaseModel):
     built_year: int
     use_class: UseClass
     use_class_basis: str | None = None
+    class_hint: ClassHint | None = None
     zone: ZoneClass | None = None
     # filter number -> passed; None = not applied to this class (filter 4 for factories)
     filters: dict[str, bool | None] = Field(default_factory=dict)
