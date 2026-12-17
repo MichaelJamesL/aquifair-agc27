@@ -16,7 +16,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import type { Lead } from "@/lib/api";
-import { api, failedFilters } from "@/lib/api";
+import { api, failedFilters, hintClassLabel } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { num } from "@/lib/format";
 import { useRole } from "@/components/neraca/role-context";
@@ -152,9 +152,39 @@ function Count({ value, label }: { value: string; label: string }) {
 }
 
 function exportCsv(leads: Lead[]) {
-  const header = ["id", "use_class", "district", "regency", "lat", "lon", "footprint_m2", "built_year", "zone", "pdam_coverage", "sinking_mm_yr", "fails_filters"];
+  const header = [
+    "id",
+    "use_class",
+    "hint_class",
+    "hint_water_using_prob",
+    "district",
+    "regency",
+    "lat",
+    "lon",
+    "footprint_m2",
+    "built_year",
+    "zone",
+    "pdam_coverage",
+    "sinking_mm_yr",
+    "fails_filters",
+  ];
   const rows = leads.map((lead) =>
-    [lead.id, lead.use_class, lead.district, lead.regency ?? "", lead.lat, lead.lon, lead.footprint_m2, lead.built_year, lead.zone ?? "", lead.pdam_coverage ?? "", lead.sinking_mm_yr ?? "", failedFilters(lead).join(" ")]
+    [
+      lead.id,
+      lead.use_class,
+      lead.class_hint?.predicted_class ?? "",
+      lead.class_hint?.water_using_probability ?? "",
+      lead.district,
+      lead.regency ?? "",
+      lead.lat,
+      lead.lon,
+      lead.footprint_m2,
+      lead.built_year,
+      lead.zone ?? "",
+      lead.pdam_coverage ?? "",
+      lead.sinking_mm_yr ?? "",
+      failedFilters(lead).join(" "),
+    ]
       .map((value) => `"${String(value).replaceAll('"', '""')}"`)
       .join(","),
   );
@@ -197,13 +227,24 @@ export default function LeadsPage() {
     () => candidates.filter((lead) => checked.every((key) => lead.filters[key] !== false)),
     [candidates, checked],
   );
-  const leads = useMemo(
-    () => (activeClasses.length ? allLeads.filter((lead) => activeClasses.includes(lead.use_class)) : allLeads),
-    [allLeads, activeClasses],
-  );
+  const viewingUnknownOnly = activeClasses.length === 1 && activeClasses[0] === "unknown";
+  const leads = useMemo(() => {
+    const filtered = activeClasses.length ? allLeads.filter((lead) => activeClasses.includes(lead.use_class)) : allLeads;
+    if (!viewingUnknownOnly) return filtered;
+    // Unknown roofs are not leads: sort by the WEAK AlphaEarth water-using hint so inspectors check factory-like roofs first.
+    return [...filtered].sort(
+      (a, b) =>
+        (b.class_hint?.water_using_probability ?? -1) - (a.class_hint?.water_using_probability ?? -1) ||
+        b.footprint_m2 - a.footprint_m2 ||
+        a.id.localeCompare(b.id),
+    );
+  }, [allLeads, activeClasses, viewingUnknownOnly]);
   const funnel = summaryState.data?.funnel ?? [];
   const detector = leadsState.data?.method.detector;
   const dropped = leadsState.data?.method.dropped;
+  const classHintMeta = leadsState.data?.method.class_hint;
+  const unknownCheckCount = funnel.find((step) => step.step === "unknown")?.count ?? 0;
+  const isUnknownPreset = viewingUnknownOnly && checked.length === 1 && checked[0] === "3";
   const reason = summaryState.data?.status === "unavailable" ? summaryState.data.reason : null;
 
   const classCounts = useMemo(() => {
@@ -401,9 +442,37 @@ export default function LeadsPage() {
             })}
           </div>
           <p className="mt-1 text-[14px] leading-5 text-ink-3">
-            {num(allLeads.length)} roofs pass the ticked filters; leads pass all four. Unknown-class site checks: tick
-            only 3, then pick Unknown.
+            {num(allLeads.length)} roofs pass the ticked filters; leads pass all four.
           </p>
+          {unknownCheckCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isUnknownPreset) {
+                  setChecked(["2", "3", "4"]);
+                  setActiveClasses([]);
+                } else {
+                  setChecked(["3"]);
+                  setActiveClasses(["unknown"]);
+                }
+              }}
+              className={cn(
+                "mt-2 flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-[14px] font-medium leading-5 transition-colors",
+                isUnknownPreset
+                  ? "border-amber-600 bg-amber-50 text-ink"
+                  : "border-line-strong bg-surface text-ink hover:bg-bg",
+              )}
+            >
+              <span>
+                {isUnknownPreset
+                  ? `Back to ${num(inspectorLeads)} official leads`
+                  : `Inspect ${num(unknownCheckCount)} unknown roofs (hint-sorted)`}
+              </span>
+              <span className="ml-2 shrink-0 text-[13px] font-semibold text-amber-800">
+                {isUnknownPreset ? "Active" : "WEAK hint"}
+              </span>
+            </button>
+          )}
         </fieldset>
       )}
 
@@ -490,6 +559,17 @@ export default function LeadsPage() {
             applied to factories: PDAM sold industry 0.22 Mm³ in 2022 (Semarang City Bylaw 4/2024), so household piped
             coverage says little about a factory.
           </p>
+          {classHintMeta && (
+            <p className="mt-2">
+              Unknown-roof hint (WEAK, not proof): an AlphaEarth V1 (2025) satellite embedding model trained on{" "}
+              {num(classHintMeta.training_buildings)} labeled Semarang buildings (4 km spatial-block CV: factory F1{" "}
+              {classHintMeta.factory_f1.toFixed(2)}, large water-using PR-AUC{" "}
+              {classHintMeta.large_water_using_pr_auc.toFixed(2)}) scores the {num(classHintMeta.unknown_f3_scored)}{" "}
+              untagged roofs inside closed zones ({num(classHintMeta.unknown_f3_high_priority_ge_70)} score ≥ 70 %).
+              Factories and dry warehouses look similar at 10 m, so hints only order site checks and never count as
+              leads.
+            </p>
+          )}
         </details>
       </div>
 
@@ -585,9 +665,11 @@ export default function LeadsPage() {
         <h2 className="text-[20px] font-semibold leading-6 text-ink">{isInspector ? "Lead list" : "Leads per district"}</h2>
         <p className="mt-1 text-[15px] leading-5 text-ink-3">
           {isInspector
-            ? checked.length === 3
-              ? "Sorted by district. Nothing is ranked: every lead passed the same four filters."
-              : `Roofs passing filter ${["1", ...[...checked].sort()].join(", ")}: candidates, not all leads. The badge says which filter each one fails.`
+            ? viewingUnknownOnly
+              ? "Sorted by AlphaEarth satellite hint (WEAK, not proof). Factories and warehouses can look alike at 10 m; verify on site."
+              : checked.length === 3
+                ? "Sorted by district. Nothing is ranked: every lead passed the same four filters."
+                : `Roofs passing filter ${["1", ...[...checked].sort()].join(", ")}: candidates, not all leads. The badge says which filter each one fails.`
             : "Counts only; no addresses or coordinates."}
         </p>
         <dl className="mt-3 grid grid-cols-4 gap-2">
@@ -659,6 +741,15 @@ export default function LeadsPage() {
                         {badge && (
                           <Badge tone={lead.labels.use_class === "WEAK" && !failedFilters(lead).length ? "amber" : "gray"} className="normal-case">
                             {badge}
+                          </Badge>
+                        )}
+                        {lead.class_hint && (
+                          <Badge
+                            tone={lead.class_hint.water_using_probability >= 0.7 ? "amber" : "gray"}
+                            className="normal-case"
+                          >
+                            hint: {hintClassLabel(lead.class_hint.predicted_class)} ·{" "}
+                            {Math.round(lead.class_hint.water_using_probability * 100)}%
                           </Badge>
                         )}
                       </span>

@@ -104,6 +104,17 @@ def test_each_funnel_step_lists_its_candidates(client: TestClient) -> None:
         assert len(items) == step["count"], step["step"]
     unknown = client.get("/api/v1/leads", params={"role": "inspector", "stage": "unknown"}).json()["items"]
     assert all(item["use_class"] == "unknown" and item["zone"] is not None for item in unknown)
+    assert all(
+        item["class_hint"] is not None
+        and item["class_hint"]["label"] == "WEAK"
+        and item["class_hint"]["source_id"] == "ALPHAEARTH-V1"
+        and 0.0 <= item["class_hint"]["water_using_probability"] <= 1.0
+        for item in unknown
+    )
+    probs = [item["class_hint"]["water_using_probability"] for item in unknown]
+    assert probs == sorted(probs, reverse=True)
+    leads_only = client.get("/api/v1/leads", params={"role": "inspector", "stage": "1-4"}).json()["items"]
+    assert all(item["class_hint"] is None for item in leads_only)
 
 
 def test_public_summary_counts_leads_only(client: TestClient) -> None:

@@ -1,0 +1,380 @@
+{
+  "spike": "Spike 1 (Priority 1): AlphaEarth V1 Module B Detection & Typology",
+  "date": "2026-12-17",
+  "seed": 20261217,
+  "part_1a_roof_holdout": {
+    "holdout": "trained west of 440,000 E (col < 2500), tested east of it (col >= 2500)",
+    "samples_total": 200000,
+    "train_west": 115918,
+    "test_east": 84082,
+    "baseline_s2_9band": {
+      "accuracy": 0.945,
+      "roof_recall": 0.989,
+      "non_roof_specificity": 0.926
+    },
+    "alphaearth_linear_probe": {
+      "accuracy": 0.9918,
+      "roof_recall": 0.9891,
+      "non_roof_specificity": 0.9926,
+      "roc_auc": 0.9993,
+      "pr_auc": 0.9982
+    },
+    "alphaearth_hgb": {
+      "accuracy": 0.9911,
+      "roof_recall": 0.9751,
+      "non_roof_specificity": 0.9965,
+      "roc_auc": 0.9991,
+      "pr_auc": 0.9978
+    },
+    "pass_mark_accuracy": 0.945,
+    "passed_1a": true,
+    "runtime_sec": 38.0
+  },
+  "part_1b_temporal_stability": {
+    "leads_507_evaluated": 507,
+    "leads_507_median_cosine_dist_22_25": 0.1336,
+    "leads_507_mean_p22": 0.4017,
+    "leads_507_mean_p25": 0.8359,
+    "leads_507_mean_delta_p": 0.4342,
+    "leads_507_median_cosine_by_built_year": {
+      "2023": 0.1387,
+      "2024": 0.1409,
+      "2025": 0.1268
+    },
+    "control_existing_pre2022_buildings": {
+      "n_px": 20000,
+      "median_cosine_dist": 0.0269,
+      "p90_cosine_dist": 0.1068,
+      "mean_p22": 0.999,
+      "mean_p25": 0.9988,
+      "false_new_rate": 5e-05
+    },
+    "control_stable_nonbuilt": {
+      "n_px": 20000,
+      "median_cosine_dist": 0.0301,
+      "p90_cosine_dist": 0.0805,
+      "mean_p22": 0.0026,
+      "mean_p25": 0.0049,
+      "false_new_rate": 0.0031
+    },
+    "full_grid_aef_candidate_patches_1k_25ha": 3843,
+    "baseline_s2_raw_candidates_before_radar_geom": 1942,
+    "baseline_s2_radar_dropped": 1274,
+    "aef_recall_on_507_s2s1_leads": 0.7968,
+    "aef_overlap_count_on_507": 404,
+    "runtime_sec": 232.9
+  },
+  "part_1c_typology_and_triage": {
+    "labeled_buildings_count": 1567,
+    "spatial_blocks_4km": 49,
+    "class_counts": {
+      "hotel_mall_hospital": 410,
+      "residential": 210,
+      "factory": 593,
+      "warehouse": 354
+    },
+    "binary_cv_logistic_all": {
+      "n": 1567,
+      "n_pos": 1003,
+      "n_neg": 564,
+      "macro_f1": 0.6472,
+      "water_using_precision": 0.7505,
+      "water_using_recall": 0.7288,
+      "water_using_f1": 0.7395,
+      "roc_auc": 0.7212,
+      "pr_auc": 0.8111
+    },
+    "binary_cv_hgb_all": {
+      "n": 1567,
+      "n_pos": 1003,
+      "n_neg": 564,
+      "macro_f1": 0.6071,
+      "water_using_precision": 0.7034,
+      "water_using_recall": 0.8465,
+      "water_using_f1": 0.7683,
+      "roc_auc": 0.5805,
+      "pr_auc": 0.6538
+    },
+    "binary_cv_logistic_large_1000m2": {
+      "n": 800,
+      "n_pos": 565,
+      "n_neg": 235,
+      "macro_f1": 0.6585,
+      "water_using_precision": 0.8029,
+      "water_using_recall": 0.7858,
+      "water_using_f1": 0.7943,
+      "roc_auc": 0.7458,
+      "pr_auc": 0.8772
+    },
+    "binary_cv_hgb_large_1000m2": {
+      "n": 800,
+      "n_pos": 565,
+      "n_neg": 235,
+      "macro_f1": 0.5444,
+      "water_using_precision": 0.7309,
+      "water_using_recall": 0.8991,
+      "water_using_f1": 0.8063,
+      "roc_auc": 0.5552,
+      "pr_auc": 0.7093
+    },
+    "multiclass_cv_macro_f1": 0.6594,
+    "multiclass_cv_per_class": {
+      "factory": {
+        "precision": 0.8014,
+        "recall": 0.7892,
+        "f1": 0.7952,
+        "support": 593
+      },
+      "hotel_mall_hospital": {
+        "precision": 0.6276,
+        "recall": 0.7317,
+        "f1": 0.6757,
+        "support": 410
+      },
+      "residential": {
+        "precision": 0.5261,
+        "recall": 0.5762,
+        "f1": 0.55,
+        "support": 210
+      },
+      "warehouse": {
+        "precision": 0.7055,
+        "recall": 0.548,
+        "f1": 0.6169,
+        "support": 354
+      }
+    },
+    "best_binary_model": "logistic_regression",
+    "pass_mark_macro_f1": 0.75,
+    "passed_1c": false,
+    "unknown_f3_triaged_count": 65,
+    "unknown_f3_water_using_ge_050": 31,
+    "unknown_f3_water_using_ge_070": 27,
+    "unknown_f3_predicted_class_counts": {
+      "factory": 31,
+      "hotel_mall_hospital": 13,
+      "warehouse": 11,
+      "residential": 10
+    },
+    "unknown_f3_top15": [
+      {
+        "id": "L-44922-923362",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2023,
+        "footprint_m2": 12100,
+        "p_water_using": 0.9924,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44318-923154",
+        "district": "Genuk",
+        "regency": "Kota Semarang",
+        "zone": "critical",
+        "built_year": 2025,
+        "footprint_m2": 3700,
+        "p_water_using": 0.9923,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44774-922992",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2025,
+        "footprint_m2": 3200,
+        "p_water_using": 0.9886,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44014-923140",
+        "district": "Genuk",
+        "regency": "Kota Semarang",
+        "zone": "damaged",
+        "built_year": 2025,
+        "footprint_m2": 5500,
+        "p_water_using": 0.97,
+        "predicted_class": "hotel_mall_hospital",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44682-923320",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2023,
+        "footprint_m2": 3100,
+        "p_water_using": 0.9682,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44108-923154",
+        "district": "Genuk",
+        "regency": "Kota Semarang",
+        "zone": "damaged",
+        "built_year": 2023,
+        "footprint_m2": 2100,
+        "p_water_using": 0.9612,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44006-923166",
+        "district": "Genuk",
+        "regency": "Kota Semarang",
+        "zone": "damaged",
+        "built_year": 2025,
+        "footprint_m2": 7600,
+        "p_water_using": 0.9584,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-45204-923640",
+        "district": "Karang Tengah",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2024,
+        "footprint_m2": 1500,
+        "p_water_using": 0.9565,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-43930-923034",
+        "district": "Gayamsari",
+        "regency": "Kota Semarang",
+        "zone": "damaged",
+        "built_year": 2025,
+        "footprint_m2": 2200,
+        "p_water_using": 0.9544,
+        "predicted_class": "hotel_mall_hospital",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44462-923160",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2023,
+        "footprint_m2": 1400,
+        "p_water_using": 0.9349,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44688-923298",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2024,
+        "footprint_m2": 3300,
+        "p_water_using": 0.9344,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-42720-923036",
+        "district": "Tugu",
+        "regency": "Kota Semarang",
+        "zone": "critical",
+        "built_year": 2025,
+        "footprint_m2": 40900,
+        "p_water_using": 0.9241,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-43126-922812",
+        "district": "Semarang Barat",
+        "regency": "Kota Semarang",
+        "zone": "critical",
+        "built_year": 2025,
+        "footprint_m2": 1500,
+        "p_water_using": 0.9218,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-44416-923296",
+        "district": "Sayung",
+        "regency": "Kab. Demak",
+        "zone": "critical",
+        "built_year": 2023,
+        "footprint_m2": 5900,
+        "p_water_using": 0.8786,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      },
+      {
+        "id": "L-43820-923178",
+        "district": "Semarang Utara",
+        "regency": "Kota Semarang",
+        "zone": "damaged",
+        "built_year": 2023,
+        "footprint_m2": 3400,
+        "p_water_using": 0.8566,
+        "predicted_class": "factory",
+        "provenance_label": "WEAK",
+        "source_id": "ALPHAEARTH-V1"
+      }
+    ],
+    "v5_zone_wells_baseline_22": {
+      "ran": true,
+      "wells_count": 467,
+      "pool_f3_count": 90,
+      "n_leads": 22,
+      "lead_hits": 5,
+      "lead_share": 0.2273,
+      "null_share": 0.1338,
+      "null_p95": 0.2727,
+      "p_value": 0.1641,
+      "passed_p05": false
+    },
+    "v5_zone_wells_expanded_p70": {
+      "ran": true,
+      "wells_count": 467,
+      "pool_f3_count": 90,
+      "n_leads": 49,
+      "lead_hits": 8,
+      "lead_share": 0.1633,
+      "null_share": 0.1241,
+      "null_p95": 0.2041,
+      "p_value": 0.2591,
+      "passed_p05": false
+    },
+    "v5_zone_wells_expanded_p50": {
+      "ran": true,
+      "wells_count": 467,
+      "pool_f3_count": 90,
+      "n_leads": 53,
+      "lead_hits": 8,
+      "lead_share": 0.1509,
+      "null_share": 0.1205,
+      "null_p95": 0.1887,
+      "p_value": 0.3028,
+      "passed_p05": false
+    },
+    "runtime_sec": 3.0
+  },
+  "total_runtime_sec": 274.5
+}

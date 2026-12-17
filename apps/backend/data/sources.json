@@ -466,5 +466,14 @@
     "label": "MEASURED",
     "accessed": null,
     "note": "CC BY 4.0. Water class: tells sea from land on the 200 m ground grid."
+  },
+  {
+    "id": "ALPHAEARTH-V1",
+    "name": "Google AlphaEarth Foundations Satellite Embedding V1 (2025 annual, 10 m)",
+    "publisher": "Google DeepMind / Source Cooperative",
+    "url": "https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_SATELLITE_EMBEDDING_V1_ANNUAL",
+    "label": "WEAK",
+    "accessed": "2026-12-17",
+    "note": "CC-BY 4.0 64-dimensional multi-sensor annual embeddings. Used only to rank untagged (unknown-class) new roofs for site checks; never promotes an unknown roof to a lead. Warehouses and factories look similar at 10 m, so verify on site."
   }
 ]
