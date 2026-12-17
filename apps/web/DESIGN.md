@@ -37,22 +37,22 @@ colors:
 typography:
   display:
     fontFamily: "Barlow, Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "clamp(44px, 4.5vw, 72px)"
+    fontSize: "clamp(48px, 5.4vw, 88px)"
     fontWeight: 700
-    lineHeight: 1.05
-    letterSpacing: "-0.02em"
+    lineHeight: 1.02
+    letterSpacing: "-0.025em"
   figure:
     fontFamily: "Barlow, Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "clamp(56px, 7vw, 112px)"
+    fontSize: "clamp(64px, 6vw, 96px)"
     fontWeight: 700
-    lineHeight: 0.9
+    lineHeight: 1
     letterSpacing: "-0.02em"
   headline:
     fontFamily: "Barlow, Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "40px"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "-0.01em"
+    fontSize: "clamp(36px, 3.4vw, 52px)"
+    fontWeight: 700
+    lineHeight: 1.08
+    letterSpacing: "-0.015em"
   page-title:
     fontFamily: "Barlow, Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "32px"
@@ -194,7 +194,7 @@ AquiFair reads like station signage and a timetable. Navy sign panels carry the 
 
 The type is one plain signage family, set large where a figure is the message and compact where a list is being read. Surfaces are flat and divided by hairlines. Colour is assigned by meaning, so a reader who has learned one screen can read the others.
 
-The map screens are dense work tools with three panes. The detail pages are narrower documents. The landing page uses the same parts at sign scale.
+The map screens are dense work tools with three panes. The detail pages are narrower documents. The landing page tells the same story over a 3D model of the real city.
 
 **Key Characteristics:**
 - Navy panels, with the logo always on its own white plate.
@@ -251,12 +251,12 @@ A cool navy and blue world, with orange and yellow held back for meaning.
 **Character:** A plain road-and-rail sans at every level. Hierarchy comes from size and weight, and the condensed cut is kept for tags.
 
 ### Hierarchy
-- **Display** (700, clamp(44px, 4.5vw, 72px), 1.05): the landing headline; 34px on phones.
-- **Figure** (700, clamp(56px, 7vw, 112px), 0.9): the stops of the landing route line; 44px on phones. In the app, hero stops are 44px at weight 600 and summary totals are 30px.
-- **Headline** (600, 40px, 1.1): landing sections; 30px on phones. Weight 700 on navy.
+- **Display** (700, clamp(48px, 5.4vw, 88px), 1.02): the landing headline; 38px on phones, 32px on short ones.
+- **Figure** (700, clamp(64px, 6vw, 96px), 1): the running date on the landing page; 44px on phones. Figures beside the water column are 40px, 26px on phones. In the app, hero stops are 44px at weight 600 and summary totals are 30px.
+- **Headline** (700, clamp(36px, 3.4vw, 52px), 1.08): landing chapters and sections; 30px on phones.
 - **Page title** (600, 32px, 40px): detail pages; 28px on phones. Map screens use 24px / 28px so the title fits the control pane.
 - **Title** (600, 20px, 24px): section, card and list headings. Row names are 16px and control group headings 15px, both at 600.
-- **Body** (400, 15px, 22px): the app default. Reading text on the landing and detail pages is 16px / 24–25px, held to 62–75ch or 560px.
+- **Body** (400, 15px, 22px): the app default. Reading text on detail pages is 16px / 24–25px, held to 62–75ch or 560px. On the landing page it is 19px / 29px, 16px / 24px on phones.
 - **Caption** (400, 14px, 20px): notes, units and table heads (600). 13px / 18px is the smallest size, for sources and scale ticks.
 - **Label** (600, 13px, 16px, sentence case): evidence tags. Code tags use 500.
 
@@ -269,7 +269,7 @@ A cool navy and blue world, with orange and yellow held back for meaning.
 
 **Map screens** (Accounts, Leads, Pipes) share one frame. From 1280px it is three panes that scroll on their own: controls 320px, map fluid, list 400px. From 768px it is map plus a 340px list, with the controls in a 360px drawer from the left. On phones it is one scrolling column in the order title, map (52svh, at least 300px), notice, legend, list, with the controls in a bottom sheet up to 85dvh.
 
-**Detail pages** are a centred 1200px column. **The landing page** is a 1600px wrap with full-width bands that alternate navy, white and cool ground. Page gutters are 16px, then 32px from 768px. Breakpoints are 640, 768, 1024 and 1280px.
+**Detail pages** are a centred 1200px column. **The landing page** is a 1600px wrap. Its chapters hold the text on the left 40% with the 3D city on the right; on phones the text is at the bottom and the city above it. A phone held sideways (`lying:`) uses the wide arrangement. Plain full-width bands follow. Page gutters are 16px, then 32px from 768px. Breakpoints are 640, 768, 1024 and 1280px.
 
 Spacing follows a 4px grid with 6px and 10px half-steps inside controls. Panes use 16–20px sides, list rows 12px top and bottom, and landing sections 56px of vertical space on phones and 80–96px on desktop.
 
@@ -336,12 +336,22 @@ Related facts inside a card are ruled rows or split panes. Notes use the 6px cor
 ### Route Line
 The signature component: declared against estimated use on one scale.
 - **Parts:** a solid stop for declared, a dashed orange distance, and a thick stretch between two ring stops for the estimated range. The dashes appear only when the low estimate is above the declared value.
-- **Sizes:** small for list rows and map notices (12px stops, 3px line); large for hero panels (24px stops, 16px on phones). The landing page scales the large one by 1.5 to 2 and turns it vertical on phones.
+- **Sizes:** small for list rows and map notices (12px stops, 3px line); large for hero panels (24px stops, 16px on phones).
 - **Grounds:** navy and Line Blue on white; white and pale blue on navy.
 - **Access:** it is one image with a full-sentence label; the figures also appear as text nearby.
-- **Motion:** only on the landing page, where the line travels once on load (1200ms, 300ms delay, cubic-bezier(0.16, 1, 0.3, 1)). With reduced motion it is complete from the start.
+- **Motion:** none. On the landing page the water column takes its place.
 
-On the landing page the same line runs vertically through navy name signs to join the three tools.
+### Landing City
+One 3D scene behind the landing page, moved only by scrolling: a night city (headline, gap, sinking), then by day the province, the leads and the pipe blocks. Code is in `components/landing`; the data comes from `apps/backend/scripts/build_landing_scene.py`.
+- **Real data only:** terrain, lights (one per built-up hectare), radar sinking, conservation zones, declared volumes and pipe blocks are the app's own data. Anything stretched says by how much.
+- **Water column:** the route line stood upright. Solid is declared (white at night, navy by day), orange rings are undeclared, and pale glass between two rings is the estimated range.
+- **Sinking ramp at night:** navy, plum, pink, near white for the most. Grey means no radar reading. Clay is taupe with hatching because it is an estimate.
+- **Leads:** one count per district. Addresses stay with the inspectors.
+- **Motion:** the column rises once on load; after that the scene follows the scroll. Reduced motion shows every chapter finished and cuts between them.
+- **Fallback:** without WebGL a still picture stands behind the headline, and the chapters read as plain sections.
+
+### Illustrations
+The cutaway ground pictures are the only generated images. They explain how clay shuts, never show a place or a figure, and their caption says they are AI-made and not to scale. The before and after pictures are compared with a native slider.
 
 ### Range Bar
 A 6px magnitude bar in list rows. A single value fills from zero; a range fills only its own stretch. Navy, blue and orange follow the Three Quantities Rule.

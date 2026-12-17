@@ -2,13 +2,17 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { RouteLine } from "@/components/neraca/route-line";
+import { CityScene } from "@/components/landing/city-scene";
+import { GroundCompare } from "@/components/landing/ground-compare";
 import { Badge, cn } from "@/components/neraca/ui";
+import { SINK_COLOURS } from "@/lib/ground";
 
 const WRAP = "mx-auto max-w-[1600px] px-4 md:px-8";
 const ON_NAVY_ACTION =
   "inline-flex h-[52px] items-center justify-center gap-2 rounded-md bg-surface px-6 text-[17px] font-semibold text-navy-900 transition-colors hover:bg-blue-100 active:translate-y-px";
-const H2 = "text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink md:text-[40px]";
+const ACTION =
+  "inline-flex h-[52px] items-center justify-center gap-2 rounded-md bg-blue-700 px-6 text-[17px] font-semibold text-white transition-colors hover:bg-primary-hover active:translate-y-px";
+const H2 = "text-balance text-[30px] font-bold leading-[1.08] tracking-[-0.015em] md:text-[clamp(36px,3.4vw,52px)] lying:text-[24px]";
 
 const NAV = [
   ["Accounts", "/accounts"],
@@ -17,422 +21,293 @@ const NAV = [
   ["Methods", "/methods"],
 ] as const;
 
-/** Semarang City 2023, million m³ a year. */
-const DECLARED = 10.07;
-const LOW = 27.9;
-const HIGH = 54.7;
-const SCALE_END = 60;
-const TICKS = [0, 15, 30, 45, 60];
-const at = (value: number) => `${(value / SCALE_END) * 100}%`;
-const ROUTE_LABEL = `Semarang City, 2023: ${DECLARED} million m³ declared, against a validated estimate of ${LOW} to ${HIGH} million m³ a year.`;
-
-function StopText({ title, tag, tone, children }: { title: string; tag: string; tone: string; children: string }) {
+/**
+ * One chapter of the story. The text stays put while the city behind it changes: on the left from lg up, at the bottom
+ * on narrow screens. Without the 3D scene a day chapter stands on the light ground.
+ */
+function Chapter({ day, long, children }: { day?: boolean; long?: boolean; children: ReactNode }) {
   return (
-    <>
-      <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[17px] font-semibold leading-6 text-white md:text-[18px]">
-        {title} <Badge tone={tone}>{tag}</Badge>
-      </p>
-      <p className="mt-1 text-[14px] leading-5 text-blue-200 md:text-[15px]">{children}</p>
-    </>
+    <section
+      data-chapter
+      className={cn(
+        "relative",
+        long ? "h-[260svh]" : "h-[170svh]",
+        day ? "text-ink group-data-[scene=off]/scene:bg-bg" : "text-white",
+        "group-data-[scene=off]/scene:h-auto",
+      )}
+    >
+      <div className="sticky top-0 flex min-h-svh items-end lg:items-center group-data-[scene=off]/scene:static group-data-[scene=off]/scene:min-h-0 group-data-[scene=off]/scene:py-16">
+        <div className={cn(WRAP, "w-full pb-7 md:pb-12 lg:pb-0")}>
+          <div className="max-w-[560px] lg:w-[min(40%,540px)] lying:max-w-[46%]">{children}</div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-const DECLARED_STOP = (
-  <StopText title="Declared 2023" tag="Data" tone="green">
-    ESDM office record, 35 regencies and cities
-  </StopText>
+const Body = ({ children, night }: { children: ReactNode; night?: boolean }) => (
+  <p className={cn("mt-3 text-[16px] leading-6 md:mt-5 md:text-[19px] md:leading-[29px] lying:mt-3 lying:text-[16px] lying:leading-6", night ? "text-blue-100" : "text-ink-2")}>{children}</p>
 );
-const ESTIMATE_STOP = (
-  <StopText title="Validated estimate" tag="Validated" tone="blue">
-    P10–P90, 16 km demand split
-  </StopText>
+const Note = ({ children, night }: { children: ReactNode; night?: boolean }) => (
+  <p className={cn("mt-3 text-[14px] leading-5 md:mt-5", night ? "text-blue-200" : "text-ink-3")}>{children}</p>
 );
 
-/**
- * The line travels once on load: a shade over the two stretches after the declared stop is wiped away towards the
- * high estimate. At rest the shade is clipped to nothing, so without the transition the line is simply complete.
- */
-const TRAVEL = "pointer-events-none absolute motion-safe:transition-[clip-path] motion-safe:delay-300 motion-safe:duration-[1200ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:starting:[clip-path:inset(0)]";
-const LOW_ALONG = `${((LOW - DECLARED) / (HIGH - DECLARED)) * 100}%`;
+const COLUMN_KEY = [
+  ["bg-white", "10.07 declared in 2023", "Official", "green"],
+  ["bg-gap", "17.8 not declared, at the low estimate", "Calculated", "gray"],
+  ["bg-blue-200", "27.9 to 54.7 in the tested estimate", "Validated", "blue"],
+] as const;
 
-/**
- * The same three stops twice: across the panel from md up, top to bottom on phones. The unused one is invisible
- * instead of display: none, because a display change would replay the travel each time the breakpoint is crossed.
- */
-function HeroRoute() {
-  const figure = "text-[44px] font-bold leading-none tracking-[-0.02em] text-white md:text-[clamp(56px,7vw,112px)] md:leading-[0.9]";
-  return (
-    <div className={cn(WRAP, "pb-8 pt-5 md:pb-14 md:pt-14")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 text-[15px] leading-5 text-blue-100">
-        <p>Semarang City, 2023 · million m³ a year</p>
-        <p className="flex items-center gap-2.5">
-          <span aria-hidden className="w-9 shrink-0 border-t-4 border-dashed border-gap" />
-          Distance from declared to the low estimate
-        </p>
-      </div>
+const FUNNEL = [
+  [507, "new large roofs since 2022"],
+  [79, "are a factory, hotel, mall or hospital"],
+  [22, "stand in a critical or damaged zone"],
+  [20, "are left after the piped-water check"],
+] as const;
 
-      {/* zoom makes the shared line sign-sized; the labels are inset by its scaled 12 px end padding */}
-      <div className="mt-8 [--z:1.5] max-md:invisible max-md:absolute max-md:size-0 max-md:overflow-hidden xl:[--z:2]">
-        <div className="relative mx-[calc(12px*var(--z))] h-[clamp(56px,7vw,112px)]">
-          <p className={cn(figure, "absolute bottom-0 -ml-3")} style={{ left: at(DECLARED) }}>{DECLARED}</p>
-          <p className={cn(figure, "absolute bottom-0 -ml-3")} style={{ left: at(LOW) }}>{LOW}</p>
-          <p className={cn(figure, "absolute bottom-0 -mr-5")} style={{ right: at(SCALE_END - HIGH) }}>{HIGH}</p>
-        </div>
-        <div className="relative mt-4">
-          <RouteLine size="lg" onDark declared={DECLARED} low={LOW} high={HIGH} max={SCALE_END} label={ROUTE_LABEL} className="[zoom:var(--z)]" />
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 inset-x-[calc(12px*var(--z))] [--r:calc(12px*var(--z))]">
-            <div className={cn(TRAVEL, "inset-y-0 [clip-path:inset(0_0_0_100%)]")} style={{ left: at(DECLARED), width: at(HIGH - DECLARED) }}>
-              <span className="absolute inset-y-0 left-[var(--r)] bg-navy-900/65" style={{ width: `calc(${LOW_ALONG} - 2 * var(--r))` }} />
-              <span className="absolute inset-y-0 right-[var(--r)] bg-navy-900/65" style={{ left: `calc(${LOW_ALONG} + var(--r))` }} />
-            </div>
-          </div>
-        </div>
-        <div aria-hidden className="relative mx-[calc(12px*var(--z))] mt-2 h-5 text-[14px] leading-5 text-blue-200">
-          {TICKS.map((tick) => (
-            <span key={tick} className="absolute -translate-x-1/2" style={{ left: at(tick) }}>{tick}</span>
-          ))}
-        </div>
-        <div className="relative mx-[calc(12px*var(--z))] mt-4 min-h-[72px]">
-          <div className="relative -left-3 pr-4" style={{ marginLeft: at(DECLARED), width: at(LOW - DECLARED) }}>{DECLARED_STOP}</div>
-          <div className="absolute top-0 -ml-3" style={{ left: at(LOW) }}>{ESTIMATE_STOP}</div>
-        </div>
-      </div>
-
-      <div className="relative mt-5 h-[460px] min-[375px]:h-[400px] md:invisible md:absolute md:size-0 md:overflow-hidden">
-        <div role="img" aria-label={ROUTE_LABEL} className="absolute inset-y-0 left-7 w-7">
-          <span className="absolute inset-y-0 left-1/2 w-2 -translate-x-1/2 bg-white/20" />
-          <span className="absolute left-1/2 -translate-x-1/2 border-l-8 border-dashed border-gap" style={{ top: at(DECLARED), height: at(LOW - DECLARED) }} />
-          <span className="absolute left-1/2 w-3.5 -translate-x-1/2 bg-blue-200" style={{ top: at(LOW), height: at(HIGH - LOW) }} />
-          <span className="absolute size-7 -translate-y-1/2 rounded-full bg-white" style={{ top: at(DECLARED) }} />
-          {[LOW, HIGH].map((value) => (
-            <span key={value} className="absolute size-7 -translate-y-1/2 rounded-full border-[6px] border-blue-200 bg-navy-900" style={{ top: at(value) }} />
-          ))}
-          <div className={cn(TRAVEL, "inset-x-0 [clip-path:inset(100%_0_0_0)]")} style={{ top: at(DECLARED), height: at(HIGH - DECLARED) }}>
-            <span className="absolute inset-x-0 top-3.5 bg-navy-900/65" style={{ height: `calc(${LOW_ALONG} - 28px)` }} />
-            <span className="absolute inset-x-0 bottom-3.5 bg-navy-900/65" style={{ top: `calc(${LOW_ALONG} + 14px)` }} />
-          </div>
-        </div>
-        <div aria-hidden className="absolute inset-y-0 left-0 w-5 text-right text-[13px] leading-4 text-blue-200">
-          {TICKS.map((tick) => (
-            <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: at(tick) }}>{tick}</span>
-          ))}
-        </div>
-        {[
-          { value: DECLARED, text: DECLARED_STOP },
-          { value: LOW, text: ESTIMATE_STOP },
-          { value: HIGH, text: null },
-        ].map(({ value, text }) => (
-          <div key={value} className="absolute left-[72px] right-0 -mt-[22px]" style={{ top: at(value) }}>
-            <p className={figure}>{value}</p>
-            {text && <div className="mt-1.5">{text}</div>}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
- * A capture of the app. Phones get their own picture with its own alt text; the browser skips a lazy image that is
- * not displayed, so each viewport loads one file.
- */
-function Screen({ name, alt, phoneAlt }: { name: string; alt: string; phoneAlt: string }) {
-  const frame = "h-auto w-full rounded-lg border border-line-strong";
-  return (
-    <>
-      <Image src={`/preview/${name}-phone.png`} alt={phoneAlt} width={390} height={620} sizes="390px" className={cn(frame, "max-w-[390px] md:hidden")} />
-      <Image src={`/preview/${name}.png`} alt={alt} width={1440} height={900} sizes="(width < 64rem) 85vw, 60vw" className={cn(frame, "max-md:hidden")} />
-    </>
-  );
-}
-
-const RAIL = "absolute left-[18px] w-2 md:left-[29px] md:w-3.5";
-
-/** One stop on the tools line: a name sign the line runs through, then what the tool does and its screen. */
-function ToolStop({
-  name,
-  href,
-  link,
-  body,
-  who,
-  meta,
-  note,
-  first,
-  children,
-}: {
-  name: string;
-  href: string;
-  link: string;
-  body: string;
-  who: string;
-  meta: string;
-  note?: ReactNode;
-  first?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <article className="relative pb-14 md:pb-20">
-      <span aria-hidden className={cn(RAIL, "inset-y-0 bg-blue-700")} />
-      <div className="relative flex flex-wrap items-center justify-between gap-x-8 rounded-md bg-navy-900 py-3 pl-[52px] pr-4 text-white md:py-4 md:pl-[88px] md:pr-8">
-        <span aria-hidden className={cn(RAIL, "bottom-0 bg-blue-200", first ? "top-8 md:top-10" : "top-0")} />
-        <span aria-hidden className="absolute left-2 top-[14px] size-7 rounded-full border-[6px] border-blue-200 bg-navy-900 md:left-4 md:top-5 md:size-10 md:border-8" />
-        <h3 className="text-[25px] font-bold leading-8 tracking-[-0.01em] md:text-[32px] md:leading-[48px]">{name}</h3>
-        <Link href={href} className="inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold underline-offset-4 hover:underline md:text-[17px]">
-          {link} <ArrowRight size={18} className="shrink-0" />
-        </Link>
-      </div>
-      <div className="grid gap-x-12 gap-y-5 pl-[52px] pt-5 md:pl-[88px] md:pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="gap-x-12 md:max-lg:grid md:max-lg:grid-cols-2">
-          <p className="text-[16px] leading-[25px] text-ink-2">{body}</p>
-          <div className="max-md:mt-4 lg:mt-5">
-            <p className="text-[15px] font-semibold leading-[22px] text-ink">Used by {who}</p>
-            <p className="text-[14px] leading-5 text-ink-3">{meta}</p>
-            {note && <p className="mt-3 text-[14px] leading-5 text-ink-3">{note}</p>}
-          </div>
-        </div>
-        <div>{children}</div>
-      </div>
-    </article>
-  );
-}
+const SCREENS = [
+  ["accounts", "Accounts", "Who declared, and what the gap is worth", "The accounts screen: a map of Central Java’s regencies and cities with their figures beside it."],
+  ["leads", "Leads", "Where to send an inspector next", "The inspection leads screen: a map of Semarang and Demak coloured by conservation zone."],
+  ["pipes", "Pipes", "Where piped water should come first", "The pipes screen: a map of Semarang and Demak divided into 4 km blocks."],
+] as const;
 
 const LABEL_ROWS = [
-  {
-    tag: "Validated",
-    tone: "blue",
-    title: "Checked against a true value",
-    body: "The 16 km demand split matches the city total; radar rates are tied to GNSS stations.",
-  },
-  {
-    tag: "Lead",
-    tone: "amber",
-    title: "A reason to look, not a verdict",
-    body: "The 4 km demand map, inspection leads and the pipe ranking. Always shown as a range.",
-  },
-  {
-    tag: "Data",
-    tone: "green",
-    title: "As published, with the arithmetic shown",
-    body: "Declared volumes, the NPA price table and the 2022 conservation zones, plus the tax gap and tax per m³ computed from them.",
-  },
-  {
-    tag: "Missing",
-    tone: "red",
-    title: "Not estimated is not zero",
-    body: "When a number is not in the record it stays grey and says so. It is never filled with a guess.",
-  },
-];
-
-const REGULATOR_POINTS = [
-  {
-    title: "About 80% of Semarang’s sinking follows soft-clay thickness.",
-    body: "The rest is a regional fall in deep-aquifer pressure. A sinking bowl does not point at one well, so leads come from buildings and zoning instead.",
-  },
-  {
-    title: "Names stay with the ESDM office.",
-    body: "The public view shows areas, ranges and land-use classes. Permit holders, well locations and field photos stay behind sign-in.",
-  },
-  {
-    title: "Tests are written down before they run.",
-    body: "The Arizona check for leads and the West Semarang SPAM check for pipes each have a pass mark set in advance.",
-  },
-];
+  ["Validated", "blue", "Checked against a true value."],
+  ["Data", "green", "Taken as published, with the source and year."],
+  ["Lead", "amber", "A reason to look, not a verdict."],
+  ["Missing", "red", "Not in the record. Never filled with a guess."],
+] as const;
 
 const CREDITS = [
   "Central Java ESDM office open data, 2020–23 · CC-BY",
   "Central Java Governor Regulation 7/2025 groundwater price",
   "Semarang City Bylaw 10/2023",
   "Sentinel-1 LiCSAR · COMET",
+  "ESA WorldCover 2021 · CC-BY",
   "geoBoundaries · regency and city boundaries",
 ];
 
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-bg">
-      <div className="bg-navy-900 text-white">
-        <header className="flex flex-wrap items-stretch border-b border-white/15">
-          <Link href="/" className="flex h-[var(--bar-h)] shrink-0 items-center bg-surface px-4 md:px-8">
-            <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload />
-          </Link>
-          <nav aria-label="Main" className="order-last grid w-full grid-cols-4 border-t border-white/15 md:order-none md:ml-auto md:flex md:w-auto md:border-t-0">
-            {NAV.map(([label, href]) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex h-11 items-center justify-center text-[16px] font-semibold text-blue-100 transition-colors hover:bg-navy-800 hover:text-white md:h-auto md:px-4"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <Link
-            href="/sign-in"
-            className="flex items-center px-4 text-[16px] font-semibold text-white underline underline-offset-4 hover:bg-navy-800 max-md:ml-auto md:px-8"
-          >
-            Sign in
-          </Link>
-        </header>
-
-        <div className={cn(WRAP, "flex flex-col pt-6 md:pt-14")}>
-          <h1 className="max-w-[19em] text-balance text-[34px] font-bold leading-[1.05] tracking-[-0.02em] md:text-[clamp(44px,4.5vw,72px)]">
-            Semarang City declared 10 million&nbsp;m³ of groundwater in 2023. It used somewhere between 25 and 48.
-          </h1>
-          <p className="mt-1 max-w-[68ch] text-[16px] leading-6 text-blue-100 max-md:order-last md:mt-5 md:text-[18px] md:leading-[27px]">
-            AquiFair puts that gap on a map for every regency and city in Central Java, shows inspectors the new large
-            buildings most likely to have drilled, and shows where piped water should replace pumps.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-1 md:mt-7">
-            <Link href="/accounts" className={cn(ON_NAVY_ACTION, "max-sm:w-full")}>
-              Open the account book
-            </Link>
-            <Link href="/methods" className="inline-flex min-h-11 items-center gap-2 text-[17px] font-semibold text-white underline-offset-4 hover:underline">
-              How the estimate works <ArrowRight size={18} />
-            </Link>
-          </div>
-        </div>
-
-        <HeroRoute />
-      </div>
-
       <main>
-        <section aria-label="What the gap is worth" className="bg-surface">
-          <div className={cn(WRAP, "grid gap-x-12 gap-y-7 py-8 md:grid-cols-2 md:py-10 xl:grid-cols-[auto_auto_minmax(0,1fr)] xl:gap-x-20")}>
-            <dl className="contents">
-              <div>
-                <dt className="flex items-center gap-2.5 text-[16px] font-semibold text-ink">
-                  Taxable gap <Badge>Calculated</Badge>
-                </dt>
-                <dd className="mt-2 text-[34px] font-semibold leading-10 text-gap-ink md:text-[40px] md:leading-[46px]">
-                  −17.2 to 44.6 <span className="text-[16px] font-medium leading-none text-ink-3">Mm³/yr</span>
-                </dd>
-                <dd className="mt-1 text-[15px] text-ink-3">After exempt household wells</dd>
+        <CityScene>
+          <section data-chapter className="relative flex min-h-svh flex-col text-white lg:h-[135svh]">
+            <header className="flex flex-wrap items-stretch border-b border-white/15 max-md:bg-navy-900">
+              <Link href="/" className="flex h-[var(--bar-h)] shrink-0 items-center bg-surface px-4 md:px-8">
+                <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload />
+              </Link>
+              <nav aria-label="Main" className="order-last grid w-full grid-cols-4 border-t border-white/15 md:order-none md:ml-auto md:flex md:w-auto md:border-t-0">
+                {NAV.map(([label, href]) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="flex h-11 items-center justify-center text-[16px] font-semibold text-blue-100 transition-colors hover:bg-navy-800 hover:text-white md:h-auto md:px-4"
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+              <Link
+                href="/sign-in"
+                className="flex items-center px-4 text-[16px] font-semibold text-white underline underline-offset-4 hover:bg-navy-800 max-md:ml-auto md:px-8"
+              >
+                Sign in
+              </Link>
+            </header>
+
+            <div className="flex flex-1 items-end lg:min-h-[calc(100svh-var(--bar-h))] lg:flex-none lg:items-center">
+              <div className={cn(WRAP, "w-full pb-7 md:pb-12 lg:pb-16")}>
+                <h1 className="max-w-[11em] text-balance text-[38px] font-bold leading-[1.02] tracking-[-0.025em] md:text-[clamp(48px,5.4vw,88px)] lying:max-w-[46%] max-lg:[@media(max-height:740px)]:text-[32px]">
+                  Semarang declared 10&nbsp;million&nbsp;m³ of groundwater. It likely used 28 to 55.
+                </h1>
+                <p className="mt-4 max-w-[30em] text-[17px] leading-[25px] text-blue-100 md:mt-6 md:text-[20px] md:leading-[30px] lying:mt-3 lying:max-w-[46%] lying:text-[16px] lying:leading-6">
+                  The city is sinking while most of its pumping goes undeclared. AquiFair shows the gap, where to inspect,
+                  and where pipes should replace wells.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-1 md:mt-8 lying:mt-4">
+                  <Link href="/accounts" className={cn(ON_NAVY_ACTION, "max-sm:w-full")}>
+                    Open the accounts
+                  </Link>
+                  <Link href="/methods" className="inline-flex min-h-11 items-center gap-2 text-[17px] font-semibold text-white underline-offset-4 hover:underline">
+                    How the estimate works <ArrowRight size={18} />
+                  </Link>
+                </div>
+                <p className="mt-3 text-[14px] leading-5 text-blue-200 md:mt-8 max-lg:[@media(max-height:740px)]:hidden">
+                  Real terrain of Semarang and Demak. Each light is one built-up hectare.
+                </p>
               </div>
-              <div>
-                <dt className="flex items-center gap-2.5 text-[16px] font-semibold text-ink">
-                  Tax per 1 Mm³ <Badge>Calculated</Badge>
-                </dt>
-                <dd className="mt-2 text-[34px] font-semibold leading-10 text-gap-ink md:text-[40px] md:leading-[46px]">Rp 8.85–13.43 bn</dd>
-                <dd className="mt-1 text-[15px] text-ink-3">Undeclared business use</dd>
+            </div>
+          </section>
+
+          <Chapter>
+            <h2 className={H2}>Even the low estimate leaves 17.8&nbsp;million&nbsp;m³ undeclared</h2>
+            <Body night>
+              Household wells are exempt, so not all of it is owed. The taxable part could be anything from nothing to 44.6
+              million m³ a year. Each million is worth Rp 8.85–13.43 billion in tax.
+            </Body>
+            <ul className="mt-4 space-y-2 md:mt-7 md:space-y-3">
+              {COLUMN_KEY.map(([colour, text, tag, tone]) => (
+                <li key={text} className="flex items-center gap-3 text-[15px] leading-5 md:text-[16px]">
+                  <span aria-hidden className={cn("size-4 shrink-0 rounded-sm", colour)} />
+                  {text}
+                  <Badge tone={tone}>{tag}</Badge>
+                </li>
+              ))}
+            </ul>
+            <Note night>
+              Million m³ a year. The column shows volume, not a real place. The estimate is not tied to one year.
+            </Note>
+          </Chapter>
+
+          <Chapter long>
+            <p className="text-[44px] font-bold leading-none tracking-[-0.02em] md:text-[clamp(64px,6vw,96px)] lying:text-[40px]" data-year>
+              Oct 2026
+            </p>
+            <h2 className={cn(H2, "mt-3 md:mt-5")}>88 km² of ground is now at least a metre lower</h2>
+            <Body night>
+              Radar satellites have watched Semarang and Demak since November 2014. The deepest spot has dropped 1.68 m.
+            </Body>
+            <div className="mt-4 max-w-[400px] md:mt-7">
+              <div aria-hidden className="flex h-3 overflow-hidden rounded-sm">
+                {["#1b2f63", ...SINK_COLOURS.slice(0, 4).reverse()].map((colour) => (
+                  <span key={colour} className="flex-1" style={{ background: colour }} />
+                ))}
               </div>
-            </dl>
-            <p className="max-w-[62ch] text-[15px] leading-[23px] text-ink-2 md:max-xl:col-span-2 xl:self-center">
-              The tax figure prices the undeclared business part only, at 0.20 × NPA. The estimate is checked at 16 km
-              against the city total. Sources: Central Java ESDM office 2023; Central Java Governor Regulation 7/2025.
-            </p>
-          </div>
-        </section>
+              <div className="mt-1.5 flex justify-between text-[14px] leading-5 text-blue-100">
+                <span>0 m</span>
+                <span>0.4</span>
+                <span>0.8</span>
+                <span>1.2</span>
+                <span>1.6 m lower</span>
+              </div>
+            </div>
+            <Note night>
+              <span aria-hidden className="mr-2 inline-block size-3 rounded-sm bg-[#5d6880] align-[-1px]" />
+              Grey has no radar reading and is not counted. Drawn 800 times taller than life. Not a flood map.
+            </Note>
+          </Chapter>
 
-        <section className={cn(WRAP, "pt-14 md:pt-24")}>
-          <h2 className={cn(H2, "mb-7 md:mb-10")}>Three tools, one set of numbers</h2>
+          <section data-cover className="relative min-h-svh bg-bg text-ink">
+            <div className={cn(WRAP, "grid items-center gap-x-14 gap-y-8 py-16 md:py-24 lg:min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]")}>
+              <div>
+                <h2 className={H2}>Pump the sand empty, and the clay above it shuts</h2>
+                <Body>
+                  Deep wells draw on water held in sand. When the pressure drops, the soft clay above is squeezed and the
+                  ground comes down with it. Putting the water back does not lift it again.
+                </Body>
+                <Body>
+                  Radar cannot tell which well did it. About 80% of the pattern simply follows how thick the clay is. So
+                  AquiFair follows the water and the money instead.
+                </Body>
+              </div>
+              <GroundCompare />
+            </div>
+          </section>
 
-          <ToolStop
-            first
-            name="Groundwater accounts"
-            href="/accounts"
-            link="Open groundwater accounts"
-            body="Declared use against estimated use for every regency and city, priced with the official NPA table. The gap is split into real decline, under-reporting and unregistered wells, so the tax figure is never one number."
-            who="Revenue agency · ESDM office · city council"
-            meta="35 regencies and cities · 2020–2023 · NPA K1–K5"
-          >
-            <Screen
-              name="accounts"
-              alt="The accounts screen: controls on the left, a map of Central Java’s regencies and cities in the middle, and the list of regencies and cities on the right."
-              phoneAlt="The accounts screen on a phone: the title, a map of Central Java’s regencies and cities, and the start of the Semarang City summary below it."
-            />
-            <p className="mt-3 max-w-[75ch] text-[14px] leading-5 text-ink-3">
-              The account is a view, not a verdict. Values outside Semarang City stay at “not estimated” until there is a
-              validated 16 km split.
-            </p>
-          </ToolStop>
+          <Chapter day>
+            <h2 className={H2}>See what each region declared, and what is missing</h2>
+            <Body>
+              All 35 regencies and cities of Central Java in one account book, priced with the official tariff. Semarang
+              City has the tested estimate standing beside its record.
+            </Body>
+            <Note>Height is the volume declared in 2023. For the revenue agency, the ESDM office and the city council.</Note>
+            <Link href="/accounts" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
+              Open accounts <ArrowRight size={18} />
+            </Link>
+          </Chapter>
 
-          <ToolStop
-            name="Inspection leads"
-            href="/leads"
-            link="Open inspection leads"
-            body="New large buildings inside no-new-permit zones and outside the PDAM network, ranked for a visit. Inspectors record what they find, and the hit rate per class decides next month’s list."
-            who="ESDM office inspectors"
-            meta="Semarang–Demak · official 2022 zones · Sentinel-2 2021–26 · OSM classes"
-            note={
-              <>
-                <Badge tone="amber" className="mr-2">Proxy for filter 4</Badge>
-                Filter 4 uses a district coverage proxy until PDAM shares village data.
-              </>
-            }
-          >
-            <Screen
-              name="leads"
-              alt="The inspection leads screen: filters on the left, a map of Semarang and Demak coloured by conservation zone with lead points in the middle, and the lead list on the right."
-              phoneAlt="The inspection leads screen on a phone: the title, a map of Semarang and Demak coloured by conservation zone with lead points, and the start of the zone legend below it."
-            />
-          </ToolStop>
+          <Chapter day>
+            <h2 className={H2}>Send inspectors to 20 buildings, not 507</h2>
+            <ol className="mt-4 space-y-2.5 md:mt-7 md:space-y-4 lying:mt-3 lying:space-y-2">
+              {FUNNEL.map(([count, text], k) => (
+                <li key={text} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-x-3 md:grid-cols-[92px_minmax(0,1fr)] lying:grid-cols-[52px_minmax(0,1fr)]">
+                  <b className={cn("text-right text-[28px] font-bold leading-none tracking-[-0.02em] md:text-[44px] lying:text-[28px]", k === 3 ? "text-blue-700" : "text-ink")}>
+                    {count}
+                  </b>
+                  <span className="text-[16px] leading-5 text-ink-2 md:text-[18px] md:leading-6 lying:text-[15px] lying:leading-5">{text}</span>
+                </li>
+              ))}
+            </ol>
+            <Note>
+              A lead is a reason to visit, not a finding. Pins count leads per district; addresses stay with the inspectors.
+            </Note>
+            <Link href="/leads" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
+              Open leads <ArrowRight size={18} />
+            </Link>
+          </Chapter>
 
-          <ToolStop
-            name="Pipes instead of pumps"
-            href="/pipes"
-            link="Open pipes instead of pumps"
-            body="Where piped surface water should replace the most groundwater, weighted by soft-clay thickness. The West Semarang SPAM test checks whether sinking slowed where pipes arrived."
-            who="Water utility · planning agency · public works"
-            meta="22 blocks of 4 km · West Semarang SPAM test run, inconclusive"
-            note="Semarang–Demak only."
-          >
-            <Screen
-              name="pipes"
-              alt="The pipes screen: controls on the left, a map of Semarang and Demak divided into 4 km blocks in the middle, and the block list on the right."
-              phoneAlt="The pipes screen on a phone: the title, a map of Semarang and Demak divided into 4 km blocks, and the start of the priority score legend below it."
-            />
-          </ToolStop>
-        </section>
+          <Chapter day>
+            <h2 className={H2}>Bring pipes first to where wells pump the most</h2>
+            <Body>
+              22 blocks of 4 km, compared by how much pumping piped water could replace and how much soft clay lies below.
+            </Body>
+            <Body>
+              We also tested whether sinking slowed after the West Semarang supply opened. The answer is inconclusive, and
+              the app says so.
+            </Body>
+            <Note>
+              <Badge tone="amber" className="mr-2">Lead</Badge>
+              Height is estimated demand per year.
+            </Note>
+            <Link href="/pipes" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
+              Open pipes <ArrowRight size={18} />
+            </Link>
+          </Chapter>
+        </CityScene>
 
         <section className="bg-surface">
-          <div className={cn(WRAP, "py-14 md:py-20")}>
-            <div className="grid gap-x-12 gap-y-4 lg:grid-cols-2 lg:items-end">
-              <h2 className={H2}>Every number carries its label</h2>
-              <p className="max-w-[66ch] text-[16px] leading-[25px] text-ink-2">
-                Radar shows where the ground sinks, not which well caused it. So AquiFair follows water and money, and
-                says how sure each figure is.
-              </p>
-            </div>
-            <dl className="mt-8 border-t border-line-strong md:mt-10">
-              {LABEL_ROWS.map((row) => (
-                <div key={row.tag} className="grid gap-x-8 gap-y-1.5 border-b border-line py-5 md:grid-cols-[110px_minmax(0,1fr)_minmax(0,1.4fr)] lg:grid-cols-[160px_minmax(0,1fr)_minmax(0,1.4fr)]">
-                  <dt className="contents">
-                    <span><Badge tone={row.tone}>{row.tag}</Badge></span>
-                    <span className="text-[18px] font-semibold leading-6 text-ink">{row.title}</span>
-                  </dt>
-                  <dd className="max-w-[66ch] text-[16px] leading-6 text-ink-2">{row.body}</dd>
-                </div>
+          <div className={cn(WRAP, "py-16 md:py-24")}>
+            <h2 className={cn(H2, "max-w-[18em]")}>Three tools on one set of numbers</h2>
+            <ul className="mt-8 grid gap-x-8 gap-y-10 md:mt-12 md:grid-cols-3">
+              {SCREENS.map(([name, title, text, alt]) => (
+                <li key={name}>
+                  <Link href={`/${name}`} className="group block">
+                    <Image
+                      src={`/preview/${name}.png`}
+                      alt={alt}
+                      width={1440}
+                      height={900}
+                      sizes="(width < 48rem) 100vw, 33vw"
+                      className="h-auto w-full rounded-lg border border-line-strong transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-1"
+                    />
+                    <span className="mt-4 flex items-center gap-2 text-[22px] font-semibold leading-7 text-ink group-hover:underline">
+                      {title} <ArrowRight size={20} className="text-blue-700" />
+                    </span>
+                    <span className="mt-1 block text-[16px] leading-6 text-ink-2">{text}</span>
+                  </Link>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
         </section>
 
-        <section className={cn(WRAP, "grid gap-x-16 gap-y-10 py-14 md:py-24 lg:grid-cols-2")}>
+        <section className={cn(WRAP, "grid gap-x-16 gap-y-8 py-16 md:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
           <div>
-            <h2 className={H2}>Built to be used by a regulator</h2>
-            <p className="mt-5 max-w-[24em] text-balance text-[21px] leading-[1.35] text-ink-2 md:text-[26px]">
-              <strong className="font-semibold text-ink">The rule:</strong> No figure leaves the app without its year, its
-              source and its range.
+            <h2 className={H2}>Every number says how sure it is</h2>
+            <p className="mt-4 max-w-[34em] text-[17px] leading-[26px] text-ink-2">
+              Figures carry their year and source, and estimates are shown as a range. The Arizona and West Semarang tests
+              had their pass marks written down before they ran.
             </p>
+            <Link href="/methods" className="mt-4 inline-flex min-h-11 items-center gap-2 text-[17px] font-semibold text-blue-700 underline-offset-4 hover:underline">
+              See the methods and tests <ArrowRight size={18} />
+            </Link>
           </div>
-          <ul className="space-y-7 lg:pt-2">
-            {REGULATOR_POINTS.map((point) => (
-              <li key={point.title}>
-                <h3 className="text-[18px] font-semibold leading-6 text-ink">{point.title}</h3>
-                <p className="mt-1.5 max-w-[66ch] text-[16px] leading-[25px] text-ink-2">{point.body}</p>
-              </li>
+          <dl className="border-t border-line-strong">
+            {LABEL_ROWS.map(([tag, tone, text]) => (
+              <div key={tag} className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-4 border-b border-line py-4">
+                <dt><Badge tone={tone}>{tag}</Badge></dt>
+                <dd className="text-[17px] leading-6 text-ink">{text}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </section>
 
         <section className="bg-navy-900 text-white">
-          <div className={cn(WRAP, "flex flex-col items-start justify-between gap-x-12 gap-y-6 py-12 md:flex-row md:items-center md:py-16")}>
+          <div className={cn(WRAP, "flex flex-col items-start justify-between gap-x-12 gap-y-6 py-14 md:flex-row md:items-center md:py-20")}>
             <div>
-              <h2 className="text-balance text-[30px] font-bold leading-[1.1] tracking-[-0.01em] md:text-[40px]">
-                Open the account for your regency or city
-              </h2>
-              <p className="mt-3 text-[16px] leading-6 text-blue-100">
-                Public view, no sign-in. Figures are ranges with their source and year.
-              </p>
+              <h2 className={H2}>Open the account for your region</h2>
+              <p className="mt-3 text-[17px] leading-[26px] text-blue-100">No sign-in needed.</p>
             </div>
             <Link href="/accounts" className={cn(ON_NAVY_ACTION, "shrink-0 max-sm:w-full")}>
               Open the accounts
