@@ -19,6 +19,9 @@
 @import "@fontsource/manrope/600.css";
 @import "@fontsource/manrope/800.css";
 
+/* a phone held sideways */
+@custom-variant lying (@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px));
+
 /* AquiFair design tokens. */
 @theme {
   /* Station signage: navy panels on a cool, light ground. */
