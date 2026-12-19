@@ -77,6 +77,7 @@ export function MapWorkspace({
         </div>
         <Button
           size="md"
+          data-tour="open-controls"
           className="shrink-0 max-md:hidden xl:hidden"
           icon={<SlidersHorizontal size={18} />}
           onClick={openControls}
@@ -87,6 +88,7 @@ export function MapWorkspace({
 
       {open && <div className="fixed inset-0 z-40 bg-navy-900/50 xl:hidden" onClick={() => setOpen(false)} />}
       <aside
+        data-tour="controls"
         aria-label={controlsLabel}
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
@@ -119,10 +121,11 @@ export function MapWorkspace({
         aria-label="Map"
         className="relative md:col-start-1 md:row-start-2 md:min-h-0 md:overflow-hidden xl:col-start-2 xl:row-span-2 xl:row-start-1"
       >
-        <div className="relative h-[52svh] min-h-[300px] bg-sea md:h-full">
+        <div data-tour="map" className="relative h-[52svh] min-h-[300px] bg-sea md:h-full">
           {map}
           <Button
             size="md"
+            data-tour="open-controls"
             className="absolute left-3 top-3 z-10 shadow-pop md:hidden"
             icon={<SlidersHorizontal size={18} />}
             onClick={openControls}
@@ -132,13 +135,14 @@ export function MapWorkspace({
         </div>
         {(notice || legend) && (
           <div className="pointer-events-none flex flex-col gap-3 max-md:border-b max-md:border-line max-md:bg-surface max-md:p-4 md:absolute md:bottom-12 md:left-4 md:top-4 md:z-10 md:w-[min(360px,calc(100%-88px))] md:justify-between [&>*]:pointer-events-auto">
-            <div className="empty:hidden">{notice}</div>
+            <div data-tour="notice" className="empty:hidden">{notice}</div>
             <div className="mt-auto empty:hidden">{legend}</div>
           </div>
         )}
       </section>
 
       <section
+        data-tour="list"
         inert={open}
         className="flex min-h-0 flex-col bg-surface md:col-start-2 md:row-start-2 md:overflow-hidden md:border-l md:border-line xl:col-start-3 xl:row-span-2 xl:row-start-1"
       >
