@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { mm3, num } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { Fold, Tip } from "@/components/neraca/help";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import {
   Badge,
   Card,
   ErrorBlock,
-  InfoNote,
   LoadingBlock,
   checkTone,
 } from "@/components/neraca/ui";
@@ -127,43 +127,30 @@ export default function SpamTestPage() {
         }`;
   const statusLabel = spam ? spam.status.replaceAll("_", " ") : "—";
   const rates = [
-    { area: "Service area", cells: spam?.served_cells, mean: spam?.served_mean_mm_yr },
-    { area: "All other cells (raw)", cells: null, mean: spam?.control_mean_mm_yr },
+    { area: "New pipes", cells: spam?.served_cells, mean: spam?.served_mean_mm_yr },
+    { area: "Everywhere else", cells: null, mean: spam?.control_mean_mm_yr },
   ].map((row) => ({ ...row, before: row.mean?.["2018_22"] ?? null, after: row.mean?.["2023_26"] ?? null }));
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
-      <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
-        Did sinking slow where pipe water arrived?
-      </h1>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Badge tone="blue">Pre-registered</Badge>
-        <Badge tone={checkTone(spam?.status)}>
-          {spam?.status === "not_run" ? "Result pending" : `Result: ${spam?.status ?? (spamState.error ? "—" : "…")}`}
-        </Badge>
-      </div>
-      <p className="mt-3 max-w-[560px] text-[16px] leading-6 text-ink-2">
-        West Semarang SPAM brought reservoir water to the west of the city from
-        January 2024. If pipes replace pumps, sinking there should slow more than in
-        similar places without new supply.
-      </p>
-      <p className="mt-2 text-[14px] leading-5 text-ink-3 [overflow-wrap:anywhere]">
-        Test status: {statusLabel}
-        {spam?.run_date ? ` · run ${spam.run_date} under the pre-registration` : ""}
-        {spam?.preregistration ? ` (${spam.preregistration})` : ""}
-      </p>
-      <Link
-        href="/methods#tests"
-        className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline"
-      >
-        Read the protocol <ArrowRight size={17} />
+      <Link href="/pipes" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-blue-700 hover:underline md:min-h-0">
+        <ArrowLeft size={17} /> Pipes
       </Link>
+      <h1 className="mt-2 text-[28px] font-semibold leading-9 text-ink md:mt-4 md:text-[32px] md:leading-10">
+        Did sinking slow where piped water arrived?
+      </h1>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px] leading-6 text-ink-2">
+        <Badge tone={checkTone(spam?.status)} className="capitalize">
+          {spam?.status === "not_run" ? "Result pending" : (spam?.status ?? (spamState.error ? "—" : "…"))}
+        </Badge>
+        {spam && (spam.status === "inconclusive" ? "We cannot tell yet. The test was inconclusive." : spam.outcome_wording)}
+      </div>
 
       <div className="mt-4 grid gap-x-8 gap-y-8 lg:grid-cols-2">
         <Card>
-          <h2 className="text-[20px] font-semibold leading-6 text-ink">The test: difference in differences</h2>
+          <h2 className="text-[20px] font-semibold leading-6 text-ink">Sinking before and after</h2>
           <p className="mt-1 text-[15px] leading-5 text-ink-3">
-            Change in sinking rate, 2023–26 minus 2018–22, mm/yr
+            mm a year
           </p>
 
           {spamState.error ? (
@@ -182,7 +169,7 @@ export default function SpamTestPage() {
                     <th scope="col" className="py-2 text-left font-semibold">Area</th>
                     <th scope="col" className="py-2 pl-2 font-semibold">2018–22</th>
                     <th scope="col" className="py-2 pl-2 font-semibold">2023–26</th>
-                    <th scope="col" className="py-2 pl-2 font-semibold">Change Δ</th>
+                    <th scope="col" className="py-2 pl-2 font-semibold">Change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -205,53 +192,67 @@ export default function SpamTestPage() {
               </table>
 
               <div className="mt-5 flex items-baseline justify-between gap-4">
-                <p className="text-[16px] font-semibold leading-[22px] text-ink">
-                  Effect of pipes, matched on clay × built-up
-                </p>
+                <div className="flex items-center gap-2 text-[16px] font-semibold leading-[22px] text-ink">
+                  Effect of the pipes
+                  <Tip label="Effect of the pipes">
+                    How much more or less sinking changed here than in places with similar clay and built-up share.
+                    Below zero
+                    would mean the pipes helped.
+                  </Tip>
+                </div>
                 <p className="shrink-0 text-[24px] font-semibold leading-7 text-ink">
                   {signed(spam.delta_mm_yr)} <span className="text-[15px] font-normal text-ink-2">mm/yr</span>
                 </p>
               </div>
-              <dl className="mt-2 divide-y divide-line border-y border-line">
-                <Fact
-                  label="shift null 5–95 %"
-                  value={`${signed(spam.shift_null_p05)} to ${signed(spam.shift_null_p95)}`}
-                />
-                <Fact label="p (slowdown)" value={num(spam.p_lower, 2)} />
-                <Fact
-                  label="Placebo years"
-                  value={`${signed(spam.placebo_years_delta_mm_yr)} · ${spam.placebo_year_clean ? "clean" : "not clean"}`}
-                />
-                <Fact
-                  label="Placebo area"
-                  value={`${signed(spam.placebo_area_delta_mm_yr)} · ${spam.placebo_area_clean ? "clean" : "not clean"}`}
-                />
-              </dl>
-              <p className="mt-3 text-[15px] leading-[22px] text-ink-2">
-                Positive control (V8): {spam.positive_control_passed ? "passed" : "failed"} ·{" "}
-                {signed(spam.positive_control_delta_mm_yr, 2)} mm/yr vs null 5th percentile{" "}
-                {signed(spam.positive_control_null_p05, 2)}. {spam.positive_control_note}
-              </p>
-              <InfoNote tone="amber" icon={<AlertTriangle size={18} />} className="mt-4">
-                <p className="text-[15px] font-semibold">What the app concludes</p>
-                <p className="mt-0.5 text-[15px] leading-[22px]">
-                  {spam.outcome_wording ??
-                    "The West Semarang SPAM before/after test has not been run. The app shows the design and the data on disk, but makes no claim."}
+              {spam.positive_control_passed === false && (
+                <p className="mt-2 text-[15px] leading-[22px] text-ink-2">
+                  The same test missed a known pumping cut in Arizona, so it may be too weak to see one here.
                 </p>
-              </InfoNote>
+              )}
+              <Fold title="Test details" className="mt-4">
+                <dl className="divide-y divide-line">
+                  <Fact
+                    label="Chance range (shift null 5–95%)"
+                    value={`${signed(spam.shift_null_p05)} to ${signed(spam.shift_null_p95)}`}
+                  />
+                  <Fact label="p (slowdown)" value={num(spam.p_lower, 2)} />
+                  <Fact
+                    label="Placebo years"
+                    value={`${signed(spam.placebo_years_delta_mm_yr)} · ${spam.placebo_year_clean ? "clean" : "not clean"}`}
+                  />
+                  <Fact
+                    label="Placebo area"
+                    value={`${signed(spam.placebo_area_delta_mm_yr)} · ${spam.placebo_area_clean ? "clean" : "not clean"}`}
+                  />
+                </dl>
+                <p>
+                  Known pumping cut (V8): {spam.positive_control_passed ? "passed" : "failed"},{" "}
+                  {signed(spam.positive_control_delta_mm_yr, 2)} mm/yr vs null 5th percentile{" "}
+                  {signed(spam.positive_control_null_p05, 2)}. {spam.positive_control_note}
+                </p>
+                <p>
+                  Difference in differences, matched on clay and built-up share against all other 200 m cells. The
+                  service map is
+                  not public, so the three districts named by the government stand in for it.
+                  {spam.run_date ? ` Run ${spam.run_date}` : ""}
+                  {spam.preregistration ? (
+                    <span className="[overflow-wrap:anywhere]"> under {spam.preregistration}</span>
+                  ) : null}
+                  .
+                </p>
+              </Fold>
             </>
           )}
-          <p className="mt-4 text-[15px] leading-[22px] text-ink-2">
-            Already seen city-wide: the fastest-sinking areas slowed from{" "}
+          <p className="border-t border-line pt-4 text-[15px] leading-[22px] text-ink-2">
+            City-wide, the fastest-sinking areas slowed from{" "}
             {fast2018 == null ? "103" : num(fast2018, 0)} to{" "}
-            {fast2023 == null ? "89" : num(fast2023, 0)} mm/yr. The cause is open.
+            {fast2023 == null ? "89" : num(fast2023, 0)} mm a year. The cause is not known.
           </p>
         </Card>
 
         <Card padded={false} className="flex flex-col overflow-hidden">
           <div className="p-4 md:px-5">
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">Semarang City districts</h2>
-            <p className="mt-1 text-[15px] leading-5 text-ink-3">Served in the west, placebo area in the east</p>
+            <h2 className="text-[20px] font-semibold leading-6 text-ink">Where the new pipes are</h2>
           </div>
           <div className="h-[340px] border-y border-line bg-sea md:h-[420px] lg:h-auto lg:min-h-[420px] lg:flex-1">
             <OverlayMap overlays={overlays} bounds={BOUNDS} />
@@ -264,8 +265,8 @@ export default function SpamTestPage() {
             )}
             <ul className="space-y-1.5">
               {[
-                { colour: SERVED_COLOUR, text: "Service area: Tugu, West Semarang, Ngaliyan" },
-                { colour: PLACEBO_COLOUR, text: "Placebo area: Genuk, Pedurungan, Gayamsari" },
+                { colour: SERVED_COLOUR, text: "New pipes: Tugu, West Semarang, Ngaliyan" },
+                { colour: PLACEBO_COLOUR, text: "Comparison (placebo): Genuk, Pedurungan, Gayamsari" },
               ].map((item) => (
                 <li key={item.text} className="flex items-center gap-2">
                   <span className="size-3.5 shrink-0 rounded-sm border border-navy-900" style={{ backgroundColor: item.colour }} />
@@ -273,36 +274,42 @@ export default function SpamTestPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-ink-3">
-              The SPAM service map is not public, so the three districts named by the government
-              stand in for it (risk R4). Controls are all other 200 m cells with similar clay and
-              built-up share.
-            </p>
           </div>
         </Card>
 
-        <div className="space-y-6">
-          <section>
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">If the west slowed more</h2>
-            <p className="mt-1.5 text-[16px] leading-6 text-ink-2">
-              Pipes help locally. Put new pipes where the priority map ranks highest.
+        <div>
+          <Fold title="What we wrote down before the test">
+            <p>
+              <span className="font-semibold text-ink">If the west slowed more:</span> pipes help locally. Put new pipes where
+              the priority map ranks highest.
             </p>
-          </section>
-          <section>
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">If there is no difference</h2>
-            <p className="mt-1.5 text-[16px] leading-6 text-ink-2">
-              Pressure loss is regional, so the benefit spreads across the aquifer.
-              Rank pipes by volume replaced, not by place.
+            <p>
+              <span className="font-semibold text-ink">If there is no difference:</span> pressure loss is regional, so the
+              benefit spreads. Rank pipes by volume replaced, not by place.
             </p>
-          </section>
-          <section>
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">Caveats written down before the run</h2>
-            <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[16px] leading-6 text-ink-2 marker:text-ink-3">
+            <ul className="list-disc space-y-1.5 pl-5 marker:text-ink-3">
               {CAVEATS.map((caveat) => (
                 <li key={caveat}>{caveat}</li>
               ))}
             </ul>
-          </section>
+          </Fold>
+          <Fold title="Cities that swapped pumps for pipes">
+            <dl className="divide-y divide-line">
+              {CITIES.map((item) => (
+                <div key={item.city} className="gap-4 py-2 sm:grid sm:grid-cols-[132px_minmax(0,1fr)]">
+                  <dt className="font-medium text-ink">{item.city}</dt>
+                  <dd>{item.fact}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>These are for comparison. We do not use them as evidence for Semarang.</p>
+          </Fold>
+          <Link
+            href="/methods#tests"
+            className="inline-flex min-h-11 items-center gap-1.5 border-t border-line font-semibold text-blue-700 hover:underline"
+          >
+            All tests <ArrowRight size={17} />
+          </Link>
         </div>
 
         <div className="space-y-8">
@@ -322,20 +329,6 @@ export default function SpamTestPage() {
               <Fact label="Connections" value={connectionsText} />
               <Fact label="Scale" value="About 2× the city’s declared groundwater" />
             </dl>
-          </section>
-          <section>
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">Cities that swapped pumps for pipes</h2>
-            <dl className="mt-2 divide-y divide-line border-t border-line-strong">
-              {CITIES.map((item) => (
-                <div key={item.city} className="gap-4 py-2.5 text-[15px] leading-[22px] sm:grid sm:grid-cols-[132px_minmax(0,1fr)]">
-                  <dt className="font-medium text-ink">{item.city}</dt>
-                  <dd className="text-ink-2">{item.fact}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-2 text-[14px] leading-5 text-ink-3">
-              Comparators only. None is used as evidence for Semarang.
-            </p>
           </section>
         </div>
       </div>
