@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Droplets, Landmark, MapPin } from "lucide-react";
 import { useRole, type Role } from "@/components/neraca/role-context";
+import { LogoBlock } from "@/components/neraca/logo-block";
 import { Badge, Button } from "@/components/neraca/ui";
 
 const ROLES: { key: Role; title: string; sub: string; icon: typeof Landmark }[] = [
@@ -41,9 +41,7 @@ export default function SignInPage() {
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr_auto] bg-bg lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]">
       <header className="bg-navy-900 text-white">
-        <Link href="/" className="flex h-[var(--bar-h)] w-fit items-center bg-surface px-4 md:px-8">
-          <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload />
-        </Link>
+        <LogoBlock />
         <h1 className="max-w-[17em] text-balance px-4 py-6 text-[26px] font-bold leading-[1.1] tracking-[-0.01em] md:px-8 md:py-10 md:text-[36px] lg:pb-6 lg:pt-[12vh] lg:text-[clamp(38px,3.6vw,56px)]">
           Groundwater accounts for tax offices, inspectors and water planners
         </h1>

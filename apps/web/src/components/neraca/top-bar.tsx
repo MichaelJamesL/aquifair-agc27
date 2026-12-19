@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { BookOpen, ChevronDown, Coins, Droplets, MapPin, UserRound } from "lucide-react";
+import { LogoBlock } from "@/components/neraca/logo-block";
 import { Tour } from "@/components/neraca/tour";
 import { ROLE_LABELS, ROLE_PEOPLE, useRole, type Role } from "@/components/neraca/role-context";
 import { cn } from "@/components/neraca/ui";
@@ -99,9 +99,7 @@ export function TopBar() {
   return (
     <>
       <header className="no-print sticky top-0 z-30 flex h-[var(--bar-h)] w-full items-stretch bg-navy-900 text-white">
-        <Link href="/" className="flex shrink-0 items-center bg-surface px-3 md:px-5">
-          <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload className="max-md:w-[92px]" />
-        </Link>
+        <LogoBlock />
 
         <div className="flex min-w-0 items-center pl-1 md:pl-3">
           <Menu
