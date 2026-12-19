@@ -306,7 +306,7 @@ Plain and solid, with no shadow in the page.
 - **Text links:** Line Blue at weight 600, underlined on hover, often with a trailing arrow.
 
 ### Chips
-- **Evidence tags:** 24px high, 2px corners, condensed 13px text, tinted ground with dark text of the same hue. Official is green, Measured and Validated blue, Calculated grey, Weak source yellow, Scenario purple, Missing red. Page-level tags follow the same colours: Data is green and Lead is yellow.
+- **Evidence tags:** 24px high, 2px corners, condensed 13px text, tinted ground with dark text of the same hue. Official is green, Measured and Validated blue, Calculated grey, Weak source yellow, Scenario purple, Missing red. Not validated is yellow. Tapping a tag explains it, which the dotted underline announces; long lists of tags use the plain version.
 - **Check results:** pass is green, fail red, inconclusive yellow, anything else grey.
 - **Code tags:** same size, outlined in `line-strong` with no fill, for area codes, sources and IDs.
 - **Choice buttons:** 4px corners with a `line-strong` outline; selected is `blue-100` with a Line Blue outline and `aria-pressed`.
@@ -332,6 +332,14 @@ Related facts inside a card are ruled rows or split panes. Notes use the 6px cor
 - **Tabs:** 16px / 600 with an 18px outline icon from 1024px. The active tab is a full-height Line Blue block, hover is `navy-800`.
 - **Phones:** tabs move to a fixed white bar at the bottom, 60px plus the safe area, with 22px icons and 13px names. The active tab keeps its blue block.
 - **Menus:** white, 6px corners, pop shadow, rows at least 44px high, current row in `blue-50`.
+
+### Explaining Without Text
+The app screens show controls and figures; explanations wait until asked for. `components/neraca/help.tsx` and `tour.tsx` own this.
+- **First choice, show it:** a key, an icon, a bar, a grip on something that drags, or a control that appears only when it has an effect.
+- **Tip:** an 18px "?" beside a heading, or an evidence tag, opens a white panel (6px corners, pop shadow, up to 320px) on tap. It never depends on hover.
+- **Fold:** a ruled row with a chevron. Sources, limits and method sit in one called "About this data" at the end of a page or pane. Export opens them before printing.
+- **Stays visible:** units, evidence tags, "still needs a visit" and a failed or inconclusive test.
+- **Tour:** two to four steps per page, started once on a first visit and replayed from the quiet "Page tour" button in the app bar (a "?" below 1280px, hidden on pages without a tour). The target is ringed in `blue-400` on a navy shade, progress is drawn as stops on a line, and the page stays usable so a step ticks off when its control is used. One skip silences it everywhere.
 
 ### Route Line
 The signature component: declared against estimated use on one scale.
@@ -381,6 +389,7 @@ Empty states have a dashed outline, a short title and the reason. Loading uses a
 - **Don't** use orange for a button, a highlight, a warning or a category.
 - **Don't** use yellow for decoration; it says the evidence is weak or care is needed.
 - **Don't** show a weighted score or rank for leads. Leads pass the same four filters and are listed by district.
+- **Don't** add a paragraph to an app screen before trying a key, a tip or a fold, and don't print internal codes (V5, R7, file numbers) outside one.
 - **Don't** fill a missing value with a guess, a zero or a pale ramp colour.
 - **Don't** add a shadow to a card or pane that sits in the page.
 - **Don't** take tokens or type from the old Groundtrace routes. They are out of scope and keep their own values under `body:has(.legacy)`, including the serif, the monospaced face and the uppercase label.
