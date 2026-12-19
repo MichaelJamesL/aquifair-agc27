@@ -67,6 +67,10 @@ export function checkTone(value: string | undefined): BadgeTone {
   return "gray";
 }
 
+export function checkText(result: string): string {
+  return result === "pass" ? "Passed" : result === "fail" ? "Did not pass" : result;
+}
+
 export function LabelBadge({
   label,
   className,
