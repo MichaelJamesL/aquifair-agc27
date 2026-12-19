@@ -1,7 +1,8 @@
 """English display text for the curated files.
 
 The seed files keep the official Indonesian names (they are matched against the raw sources when rebuilt);
-the API serves English. Agency and survey acronyms (BPS, ESDM, PDAM, SPAM, NPA, APBD) stay as they are.
+the API serves English that a reader outside Indonesia can follow, so local acronyms (BPS, ESDM, PDAM, SPAM, NPA,
+APBD) become what they stand for.
 """
 
 from __future__ import annotations
@@ -24,7 +25,10 @@ PHRASES: list[tuple[str, str]] = [
         "Price area A = the cities of Semarang, Tegal, Pekalongan and Surakarta and the regencies of Kudus, "
         "Rembang, Blora, Pemalang, Brebes and Demak",
     ),
-    ("SPAM Semarang Barat, penopang kebutuhan air Kota Atlas", "West Semarang SPAM, supplying Semarang's water needs"),
+    (
+        "SPAM Semarang Barat, penopang kebutuhan air Kota Atlas",
+        "West Semarang water supply, meeting Semarang's water needs",
+    ),
     ("Kota Semarang Dalam Angka", "Semarang City in Figures"),
     (
         "Dinas Perumahan, Kawasan Permukiman dan Pertanahan Kab. Demak",
@@ -32,8 +36,8 @@ PHRASES: list[tuple[str, str]] = [
     ),
     ("Dinas Kependudukan dan Pencatatan Sipil Kab. Demak", "Demak Regency population and civil registry office"),
     ("Portal Data Demak", "Demak open-data portal"),
-    ("Badan Pusat Statistik Provinsi Jawa Tengah", "Statistics Indonesia (BPS), Central Java"),
-    ("Badan Pusat Statistik", "Statistics Indonesia (BPS)"),
+    ("Badan Pusat Statistik Provinsi Jawa Tengah", "Statistics Indonesia, Central Java"),
+    ("Badan Pusat Statistik", "Statistics Indonesia"),
     ("Pemerintah Provinsi Jawa Tengah", "Central Java provincial government"),
     ("Pemerintah Kota Semarang", "Semarang city government"),
     ("Perumda Air Minum Tirta Moedal Kota Semarang", "Tirta Moedal, the Semarang city water utility"),
@@ -41,34 +45,37 @@ PHRASES: list[tuple[str, str]] = [
     ("Hasina Jurnal Akuntansi dan Bisnis Syariah", "Hasina, journal of Islamic accounting and business"),
     (
         "Bapenda Kota Semarang / APBD / LKPJ",
-        "Semarang city revenue agency (Bapenda), budget (APBD) and accountability report (LKPJ)",
+        "Semarang city revenue agency, budget and accountability report",
     ),
-    ("Bapenda Kota Semarang", "Semarang city revenue agency (Bapenda)"),
-    ("Bappeda Kota Semarang", "Semarang city planning agency (Bappeda)"),
-    ("Dinas ESDM Provinsi Jawa Tengah", "Central Java ESDM office"),
-    ("Dinas ESDM Jawa Tengah", "Central Java ESDM office"),
-    ("Dinas ESDM Jateng", "Central Java ESDM office"),
-    ("from Dinas ESDM", "from the ESDM office"),
-    ("Dinas ESDM", "ESDM office"),
+    ("Bapenda Kota Semarang", "Semarang city revenue agency"),
+    ("Bappeda Kota Semarang", "Semarang city planning agency"),
+    ("Dinas ESDM Provinsi Jawa Tengah", "Central Java energy and minerals office"),
+    ("Dinas ESDM Jawa Tengah", "Central Java energy and minerals office"),
+    ("Dinas ESDM Jateng", "Central Java energy and minerals office"),
+    ("from Dinas ESDM", "from the provincial energy and minerals office"),
+    ("Dinas ESDM", "provincial energy and minerals office"),
     ("Kepgub Jawa Tengah", "Central Java Governor Decree"),
     ("Pergub Jawa Tengah", "Central Java Governor Regulation"),
     ("Pergub Jateng", "Central Java Governor Regulation"),
     ("Pergub", "Governor Regulation"),
     ("Perda Kota Semarang", "Semarang City Bylaw"),
     ("Perda", "Bylaw"),
-    ("Permen ESDM", "ESDM Ministerial Regulation"),
+    ("Permen ESDM", "Energy Ministry Regulation"),
     ("Penetapan Nilai Perolehan Air Tanah", "setting the groundwater acquisition value"),
     ("Nilai Perolehan Air Tanah", "groundwater acquisition value"),
     ("CaLK, Pajak Air Tanah:", "Notes to the financial statements, groundwater tax:"),
     ("CaLK, Pajak Air Tanah", "notes to the financial statements, groundwater tax"),
     ("Pajak Air Tanah", "Groundwater tax"),
+    ("NPA = volume x HDA (harga dasar air)", "taxable value = volume x base water price"),
+    ("NPA = volume x HDA", "taxable value = volume x base water price"),
+    ("HDA (harga dasar air)", "base water price"),
     ("harga dasar air", "base water price"),
     ("'Sumur Bor' markers", "drilled-well markers"),
     ("Sumur Bor", "drilled wells"),
     ("per wilayah", "per price area"),
     ("Jawa Tengah", "Central Java"),
     ("Jateng", "Central Java"),
-    ("SPAM Semarang Barat", "West Semarang SPAM"),
+    ("SPAM Semarang Barat", "West Semarang water supply"),
     ("by kabupaten/kota", "by regency and city"),
     ("kabupaten/kota", "regencies and cities"),
     ("kab/kota", "regencies and cities"),
@@ -77,12 +84,51 @@ PHRASES: list[tuple[str, str]] = [
     ("to kecamatan", "to districts"),
     ("kecamatan", "district"),
     ("kelurahan", "village"),
+    ("Presiden resmikan", "President opens"),
+    ("PDAM / Kementerian PUPR", "City water utility / Ministry of Public Works"),
+    ("PDAM Tirta Moedal", "Tirta Moedal water utility"),
+    ("BPS Central Java", "Statistics Indonesia, Central Java"),
+    ("BPS Kota Semarang", "Statistics Indonesia, Semarang City"),
+    ("ESDM declared volume", "officially declared volume"),
+    ("ESDM has not", "The province has not"),
+    ("SPAM test", "New pipes test"),
+    (" (APBD 2023)", ""),
+    (" (KK)", ""),
+    ("PPID request", "public information request"),
+    ("PAT rate", "groundwater tax rate"),
+    ("If PDAM's", "If the water utility's"),
+    ("until PDAM coverage", "until piped coverage"),
+    ("until PDAM", "until the water utility"),
+    ("or PDAM rather", "or piped water rather"),
+    ("outside PDAM", "outside the piped network"),
+    ("(PDAM sold", "(the water utility sold"),
     ("NERACA", "AquiFair"),  # the app's former name, also Indonesian for "balance"
 ]
 
 COMPASS = {"Barat": "West", "Timur": "East", "Utara": "North", "Selatan": "South", "Tengah": "Central"}
 NOT_COMPASS = {"Karang"}  # Karang Tengah is one name (Karangtengah), not "central Karang"
+# Local acronyms left after the phrases; written with a capital where they open a sentence.
+ACRONYMS = {
+    "PDAM": "water utility",
+    "ESDM": "energy and minerals office",
+    "BPS": "Statistics Indonesia",
+    "SPAM": "water supply project",
+    "NPA": "taxable value",
+    "HAB": "base price",
+    "BAT": "weight",
+    "HDA": "base water price",
+    "CAT": "groundwater basin",
+}
+
+
+def spell_out(match: re.Match[str]) -> str:
+    word = ACRONYMS[match.group(0)]
+    before = match.string[: match.start()].rstrip()
+    return word[0].upper() + word[1:] if not before or before.endswith((".", ":")) else word
+
+
 PATTERNS: list[tuple[re.Pattern[str], Any]] = [
+    (re.compile(rf"\b({'|'.join(ACRONYMS)})\b"), spell_out),
     (re.compile(r"\bWilayah ([ABC])\b"), r"price area \1"),
     (re.compile(r"\bKab\.? ([A-Z][a-z]+)\b"), r"\1 Regency"),
     (re.compile(r"\bKota ([A-Z][a-z]+)\b"), r"\1 City"),

@@ -95,7 +95,7 @@ class AccountService:
                 unit=PER_M3_UNIT,
                 label=ProvenanceLabel.OFFICIAL,
                 source_ids=list(per_m3.source_ids),
-                note="NPA for business groups K4-K2, top volume tier.",
+                note="Taxable value for business groups K4-K2, top volume tier.",
             ),
             tax=Range(
                 low=band.low_tax_idr,
@@ -103,7 +103,7 @@ class AccountService:
                 unit=MONEY_UNIT,
                 label=ProvenanceLabel.CALCULATED,
                 source_ids=list(band.source_ids),
-                note="0.20 x NPA x the undeclared volume set by the user.",
+                note="0.20 x the taxable value x the undeclared volume set by the user.",
             ),
             tax_rate=self.npa.tax_rate,
             note=(
@@ -172,7 +172,7 @@ class AccountService:
             unit=PER_M3_UNIT,
             label=ProvenanceLabel.CALCULATED,
             source_ids=list(band.source_ids),
-            note=f"0.20 x NPA of use groups 2-4 under {regulation}.",
+            note=f"0.20 x the taxable value of use groups 2-4 under {regulation}.",
         )
         realised_record = self.seed.realised_for(region.id, year)
         if realised_record is None:
@@ -216,7 +216,7 @@ class AccountService:
                 unit=PER_M3_UNIT,
                 label=ProvenanceLabel.CALCULATED,
                 source_ids=_unique(list(realised.source_ids) + list(declared.source_ids)),
-                note="Realised tax divided by the ESDM declared volume of the same year.",
+                note="Realised tax divided by the officially declared volume of the same year.",
             ),
             expected_band=expected,
             regulation=regulation,
@@ -298,7 +298,7 @@ class AccountService:
                 unit=MONEY_UNIT,
                 label=ProvenanceLabel.OFFICIAL,
                 source_ids=list(record.source_ids),
-                note="NPA value reported by ESDM. This is the tax base, not realised tax.",
+                note="Taxable value reported by the province. This is the tax base, not realised tax.",
             )
 
         checks = [self.billing_check(region.id).check, self._check_ref("V2")]

@@ -23,7 +23,7 @@ def test_spam_test_result_is_inconclusive() -> None:
     assert test.delta_mm_yr > test.shift_null_p05  # no extra slowdown in the served districts
     assert interpret_spam_test(test).startswith("Inconclusive")
     not_run = test.model_copy(update={"status": PipeTestStatus.NOT_RUN})
-    assert interpret_spam_test(not_run).startswith("The West Semarang SPAM")
+    assert interpret_spam_test(not_run).startswith("The West Semarang water supply")
 
 
 def test_priority_uses_clay_as_damage() -> None:
