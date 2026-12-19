@@ -19,7 +19,7 @@
   <a href="#run-it-locally"><b>Run it locally</b></a>
 </p>
 
-![AquiFair walkthrough: accounts map, inspection leads and pipe priority](docs/readme/tour.gif)
+![AquiFair walkthrough: accounts map, Semarang account, inspection leads, pipe priority and the 3D sinking block](docs/readme/tour.gif)
 
 ## The problem
 
@@ -51,16 +51,19 @@ real decline, under-reporting by permit holders, and unregistered wells.
 ### B. Inspection leads: where to knock first
 
 Sentinel-2 imagery (2021–2026) finds large new roofs built since 2022. Each roof goes through
-four plain filters. There is no weighted score.
+four yes-or-no filters. Leads get no score.
 
 | Filter | Roofs left |
 |---|---|
 | 1. New roof since 2022, at least 1,000 m² | 507 |
 | 2. Water-using class (factory, hotel, mall, hospital) | 79 |
-| 3. Inside a *critical* or *damaged* conservation zone, where no new well permit can be issued | 22 |
+| 3. Inside a *critical* or *damaged* conservation zone, where new wells are limited or banned | 22 |
 | 4. Piped coverage below 50 % (hotels, malls and hospitals only) | **20 leads** |
 
-Inspectors see each lead with before/after satellite chips and record what they find on site.
+For 65 more roofs in those zones, the map data doesn't say what the building is. The app lists
+them as site checks and sorts them with a satellite hint (see [Methodology](#methodology-at-a-glance)).
+
+Inspectors see each lead with before/after satellite images and record what they find on site.
 The public view shows only counts per district, never addresses.
 
 ![Inspection leads on the 2022 conservation zone map](docs/readme/leads.png)
@@ -69,17 +72,20 @@ The public view shows only counts per district, never addresses.
 
 Planners weigh unserved groundwater demand, soft-clay thickness (how much damage sinking does)
 and whether a block is not yet on new supply to rank **22 blocks of 4 km** in Semarang–Demak. The weights are theirs to
-set, and the map re-ranks as they move the sliders. A before/after test of the West Semarang
-water supply system (SPAM) checks whether sinking slowed where pipes arrived. The honest answer
-so far is *inconclusive*, and the app says so.
+set, and the map re-ranks as they move the sliders. Two 3D views show the ground behind the
+ranking: **Sinking block** shows how far each place has sunk, and **Cut the city** slices
+through the clay. A before/after test of the West Semarang water supply checks whether sinking
+slowed where pipes arrived. So far the result is *inconclusive*.
 
 ![Pipe priority grid](docs/readme/pipes.png)
 
-### Every number says how sure it is
+### Labels and sources
 
-Each figure carries a label (*official*, *measured*, *validated*, *calculated*, *scenario* or
-*missing*) and links to its sources. Estimates are shown as ranges. Missing data is shown as
-missing, never as zero. The **Methods** page explains how each number is built.
+Each figure carries a label, such as *official*, *measured*, *validated*, *not validated* or
+*missing*, and links to its sources. Estimates are shown as ranges. Missing data is marked as
+missing and never shown as zero. The **Methods** page explains how each number is built.
+
+A short tour opens the first time you visit a page. The **Page tour** button replays it.
 
 ### Roles
 
@@ -90,16 +96,17 @@ to inspectors only.
 |---|---|---|
 | Public | anyone | overview, with lead counts per district |
 | Regulator | revenue agency, city council | A. Groundwater accounts |
-| Inspector | provincial ESDM office | B. Inspection leads |
+| Inspector | provincial energy and minerals office | B. Inspection leads |
 | Planner | water utility, planning agency, public works | C. Pipes instead of pumps |
 
 ## Methodology at a glance
 
 **The whole method on one page.** A: declared use is compared with a validated estimate, and
-the gap is priced with the official formula (NPA = HAB × (0.6 S + 0.4 P), tax = 20 % of NPA).
+the gap is priced with the official formula (taxable value = base price × (0.6 S + 0.4 P), tax =
+20 % of taxable value). S and P are weights set by the regulation.
 B: new roofs found by satellite pass four filters to become leads, and field visits feed back
 a hit rate. C: Sentinel-1 sinking maps feed a pipe-priority map with user-set weights, and a
-before/after test of the West Semarang SPAM.
+before/after test of the West Semarang water supply.
 
 ![Method overview: groundwater accounts, inspection leads, pipes instead of pumps](docs/neraca-app-guide-latex/figures/method-overview.png)
 
@@ -110,30 +117,39 @@ from 200,000 samples and is tested on a spatial hold-out it never saw: 94.5 % ac
 areas. A Sentinel-1 radar check keeps only buildings that appeared after 2022, which leaves
 507 new buildings.
 
-![Roof detector: composites, gradient boosting, temporal rule, patch filters and radar check](docs/neraca-app-guide-latex/figures/roof-detector.png)
+**How unknown roofs are ranked (module B).** 65 new roofs in restricted zones have no building
+type in the map data. A logistic regression on Google's AlphaEarth satellite embeddings (2025),
+trained on 1,567 labelled Semarang buildings, estimates how likely each one is to be a large
+water user. 27 of the 65 score 0.70 or higher. In tests on 4 km blocks it had not seen, the
+model reached an F1 of 0.80 for factories but a macro-F1 of only 0.65 for water users against
+other buildings. It is labelled a weak hint: it sorts the site checks and never turns a roof
+into a lead.
+
+![Module B: roof classifier, new-roof rule and radar check, filters to leads, and the AlphaEarth hint that ranks unknown roofs](docs/neraca-app-guide-latex/figures/roof-detector.png)
 
 **Accounts and pipes in detail (modules A and C).**
 - **A1:** the 16 km volume split gives Semarang City a P10/P50/P90 of 27.9 / 43.8 / 54.7 Mm³
   a year, confirmed in two unseen regions.
 - **A2:** the gap is priced with the official price table, and billing check V1 passes.
 - **C1:** demand, clay and new supply are rescaled to 0–1 and weighted into the 22-block grid.
-- **C2:** the SPAM before/after test, checked with placebo years, a placebo area and an
+- **C2:** the water supply before/after test, checked with placebo years, a placebo area and an
   Arizona control, comes out inconclusive.
 
-![Accounts and pipes: volume split, gap and price, pipe-priority grid, SPAM test](docs/neraca-app-guide-latex/figures/accounts-pipes.png)
+![Accounts and pipes: volume split, gap and price, pipe-priority grid, water supply test](docs/neraca-app-guide-latex/figures/accounts-pipes.png)
 
 ## Data
 
 All data is real and public. No synthetic data is used.
 
-- **Declared abstraction and groundwater price**: Central Java ESDM office open data
-  (2020–2023) and Governor Regulation 7/2025
+- **Declared abstraction and groundwater price**: Central Java energy and minerals
+  office open data (2020–2023) and Governor Regulation 7/2025
 - **Land subsidence**: Sentinel-1 InSAR (LiCSAR)
 - **New buildings**: Sentinel-2 L2A dry-season composites 2021–2026, Microsoft building
   footprints, OpenStreetMap and Overture Maps places
+- **Building type hint**: Google AlphaEarth Foundations satellite embeddings (2025)
 - **Conservation zones and drilled wells**: the 2022 Semarang–Demak groundwater basin zone map,
   digitised from the official vector PDF
-- **Piped coverage**: Statistics Indonesia (BPS) Semarang City 2024 and the Demak open-data
+- **Piped coverage**: Statistics Indonesia, Semarang City 2024, and the Demak open-data
   portal 2025
 - **Boundaries and coastline**: geoBoundaries, GADM and the OpenStreetMap coastline
 
@@ -144,7 +160,7 @@ precomputed results.
 
 ```
 apps/
-├── web/        Next.js 16 · React 19 · Tailwind CSS v4 · MapLibre GL
+├── web/        Next.js 16 · React 19 · Tailwind CSS v4 · MapLibre GL · three.js
 └── backend/    FastAPI · Pydantic v2 · SQLAlchemy 2 · PostgreSQL · Alembic
     ├── data/      precomputed seed files the API serves
     ├── scripts/   offline builders (satellite, zone map, coastline, leads)
@@ -152,7 +168,7 @@ apps/
 docs/           method reports and the app guide
 ```
 
-- **Web**: a desktop app (1280 px and wider) that reads everything from the API.
+- **Web**: works on desktop, tablet and phone, and reads everything from the API.
 - **API**: read-only over the seed files, plus one write path: inspector field feedback, stored
   in PostgreSQL.
 - **Hosting**: Vercel for both apps and Neon for PostgreSQL (Singapore region).

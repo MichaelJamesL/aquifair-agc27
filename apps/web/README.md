@@ -1,7 +1,7 @@
-# NERACA web
+# AquiFair web
 
-PC-only Next.js frontend for **NERACA: Groundwater Accounts**. It implements the Figma
-`Ganesha Makara_Design` screens with real backend data from `apps/backend`.
+Next.js frontend for **AquiFair**, for desktop, tablet and phone. All data comes from
+`apps/backend`. Some folders and headers still use the project's old name, `neraca`.
 
 ## Run
 
@@ -23,20 +23,22 @@ The API base URL is read from `NEXT_PUBLIC_API_URL` and defaults to
 
 | Route | Screen |
 |---|---|
-| `/` | public landing |
+| `/` | public landing page with the 3D scene |
 | `/sign-in` | role picker (no login) |
-| `/accounts` | Accounts · Jawa Tengah (A1) |
+| `/accounts` | Accounts for Central Java (A1) |
 | `/accounts/[id]` | Account detail (A2) |
 | `/accounts/asean` | ASEAN comparison (A3) |
 | `/leads` | Inspection leads (B1) |
 | `/leads/[id]` | Lead detail (B2) |
 | `/leads/validation` | Hit rate and validation (B4) |
 | `/pipes` | Pipe priority (C1) |
-| `/pipes/spam` | SPAM Semarang Barat test (C2) |
+| `/pipes/block` | Sinking block, 3D (C) |
+| `/pipes/section` | Cut the city, 3D (C) |
+| `/pipes/spam` | New pipes test for West Semarang (C2) |
 | `/methods` | Methods and evidence (M) |
 
 Older Groundtrace routes under `(workspace)` and `(other)` remain in the repository but are not
-linked from the NERACA shell.
+linked from the app.
 
 ## Backend integration
 
@@ -49,8 +51,8 @@ linked from the NERACA shell.
 
 ## Design
 
-- Tailwind CSS v4 tokens live in `src/app/globals.css`.
-- Fonts: Plus Jakarta Sans, IBM Plex Mono, Manrope, Newsreader.
+- The design system is described in `DESIGN.md`. Tailwind CSS v4 tokens live in `src/app/globals.css`.
+- Fonts: Barlow and Plus Jakarta Sans.
 - Map component: MapLibre GL JS with a solid sea background and the backend
   `regions.geojson` source. Accounts are a polygon choropleth; leads use a circle layer when real
   leads exist; pipes use a raster/heatmap layer once real cells exist.
@@ -59,5 +61,6 @@ linked from the NERACA shell.
 ## Checks
 
 ```bash
+node --test src/lib/ground.test.mjs
 npm run build
 ```
