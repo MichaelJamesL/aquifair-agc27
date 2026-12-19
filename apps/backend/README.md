@@ -6,7 +6,7 @@ It serves the three modules of the report and owns the one write path:
 
 - **A. Groundwater accounts** - declared vs estimated use per regency or city, the gap range, the official taxable value and tax, and the undeclared-use scenario.
 - **B. Inspection leads** - lead list and cards, public district counts, field feedback, and hit rate per lead class.
-- **C. Pipes instead of pumps** - subsidence periods, pipe-priority weights, and the West Semarang water supply test status.
+- **C. Pipe planning** - subsidence periods, pipe-priority weights, and the West Semarang water supply test status.
 - **O5. Source register** - every number carries a label (`OFFICIAL`, `MEASURED`, `TESTED`, `CALCULATED`, `WEAK`, `SCENARIO`, `MISSING`) and source ids.
 
 The heavy geospatial work stays offline. This service reads precomputed results; it does not process Sentinel-1 at request time.
@@ -169,4 +169,5 @@ write the files in `data/` that the API serves:
 | `fetch_overture_places.py` | `realdata/semarang/leads/overture/places.json` | Overture Maps places (run with `uv run --no-project --with duckdb`) |
 | `build_leads.py` | `leads.json`, `lead_chips/` | S2 and S1 composites, footprints, OSM, Overture places, zones, coverage |
 | `build_regency_estimates.py [--fetch]` | `estimates.json`, `account_terms.json` (method `regency_model`) | Statistics Indonesia population and water source, OSM industrial land; see the script docstring |
+| `build_method_thumbs.py <realdata/semarang> <aef.npy>` | `apps/web/public/methods/*.webp` | pictures in the Methods page diagrams, cut from the S2, S1, roof-probability, zone and AlphaEarth layers |
 | `run_checks.py [--only=V4,V5,V7,V8]` | `check_results.json`, `pipes.json` (water supply test), `validation.json` | see `prereg_v5_v7_v8.md` |

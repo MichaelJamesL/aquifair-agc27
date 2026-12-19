@@ -68,7 +68,7 @@ The public view shows only counts per district, never addresses.
 
 ![Inspection leads on the 2022 conservation zone map](docs/readme/leads.png)
 
-### C. Pipes instead of pumps: where new supply helps most
+### C. Pipe planning: where new supply helps most
 
 Planners weigh unserved groundwater demand, soft-clay thickness (how much damage sinking does)
 and whether a block is not yet on new supply to rank **22 blocks of 4 km** in Semarang–Demak. The weights are theirs to
@@ -97,7 +97,7 @@ to inspectors only.
 | Public | anyone | overview, with lead counts per district |
 | Regulator | revenue agency, city council | A. Groundwater accounts |
 | Inspector | provincial energy and minerals office | B. Inspection leads |
-| Planner | water utility, planning agency, public works | C. Pipes instead of pumps |
+| Planner | water utility, planning agency, public works | C. Pipe planning |
 
 ## Methodology at a glance
 
