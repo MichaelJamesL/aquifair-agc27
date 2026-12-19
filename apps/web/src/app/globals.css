@@ -143,6 +143,11 @@
     scrollbar-color: var(--color-line-strong) transparent;
   }
 
+  /* the tour scrolls to these; keep them clear of the top bar */
+  [data-tour] {
+    scroll-margin-top: calc(var(--bar-h) + 8px);
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-blue-400);
     outline-offset: 2px;

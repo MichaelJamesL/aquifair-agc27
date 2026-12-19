@@ -92,8 +92,8 @@ const BANGKOK_POINTS = [
 const COLUMNS = [
   { key: "sinking", label: "Sinking data" },
   { key: "declared", label: "Declared abstraction" },
-  { key: "piped", label: "Piped-water" },
-  { key: "policy", label: "Policy hook" },
+  { key: "piped", label: "Piped water" },
+  { key: "policy", label: "Policy" },
 ] as const;
 
 /** Below lg a table row becomes a block and each cell prints its column name above its text. */
@@ -106,11 +106,11 @@ export default function AseanComparisonPage() {
       <div className="flex flex-col items-start gap-4 lg:flex-row lg:justify-between lg:gap-8">
         <div>
           <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
-            The same account, other cities
+            The same account for other cities
           </h1>
           <p className="mt-1 max-w-[75ch] text-pretty text-[16px] leading-6 text-ink-2">
-            Sinking is measurable everywhere with free radar. What limits the account is whether a city publishes its
-            declared abstraction. Central Java is the full case; other cities appear where totals exist.
+            Radar can measure sinking in all of these cities. An account also needs the city to publish what was
+            declared.
           </p>
         </div>
         <Link

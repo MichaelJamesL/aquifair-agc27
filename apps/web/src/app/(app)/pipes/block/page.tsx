@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, MapPin, Pause, Play, Rotate3d } from "lucide-react";
 import { api } from "@/lib/api";
 import { num, percent } from "@/lib/format";
 import {
@@ -28,9 +28,10 @@ import {
 import { useApi } from "@/lib/use-api";
 import type { View } from "@/components/neraca/ground-block";
 import { GroundFlat } from "@/components/neraca/ground-flat";
+import { Fold, LabelBadge, Terms, Tip } from "@/components/neraca/help";
 import { MapWorkspace } from "@/components/neraca/map-workspace";
 import { PipesNav } from "@/components/neraca/pipes-nav";
-import { Button, ErrorBlock, InfoNote, LabelBadge, LoadingBlock } from "@/components/neraca/ui";
+import { Button, ErrorBlock, InfoNote, LoadingBlock } from "@/components/neraca/ui";
 
 // three.js is large and only this screen needs it
 const GroundBlock = dynamic(() => import("@/components/neraca/ground-block").then((m) => m.GroundBlock), {
@@ -39,14 +40,14 @@ const GroundBlock = dynamic(() => import("@/components/neraca/ground-block").the
 });
 
 const VIEW_LABELS: [View, string][] = [
-  ["sea", "From the sea"],
-  ["hills", "From the hills"],
-  ["above", "From above"],
+  ["sea", "Sea"],
+  ["hills", "Hills"],
+  ["above", "Above"],
 ];
 const COLOURS: [ColourBy, string, string][] = [
-  ["sinking", "Sinking", "Metres lower than in Nov 2014"],
-  ["clay", "Soft clay", "Estimated thickness"],
-  ["zone", "Conservation zone", "Official 2022 map"],
+  ["sinking", "Sinking", "How many metres lower the ground is than in November 2014."],
+  ["clay", "Soft clay", "Estimated thickness of the layer that shrinks when water is pumped out."],
+  ["zone", "Conservation zone", "The official 2022 map of where new wells are limited or banned."],
 ];
 const MONTHS = 143;
 const SECONDS = 8;
@@ -127,6 +128,7 @@ export default function SinkingBlockPage() {
   const [lift, setLift] = useState(0);
   const [view, setView] = useState<{ name: View }>({ name: "sea" });
   const [pin, setPin] = useState<Point>(START);
+  const [touched, setTouched] = useState(false);
 
   const spots = useMemo(() => (grid && districts ? districtSpots(grid, districts) : []), [grid, districts]);
 
@@ -162,21 +164,23 @@ export default function SinkingBlockPage() {
   const controls = (
     <>
       <fieldset>
-        <legend className="text-[15px] font-semibold text-ink">Colour the surface by</legend>
+        <legend className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          Colour by
+          <Tip label="Surface colours">
+            <Terms items={COLOURS.map(([, label, meaning]) => [label, meaning])} />
+          </Tip>
+        </legend>
         <div className="mt-1">
-          {COLOURS.map(([key, label, sub]) => (
-            <label key={key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2 xl:py-1.5">
+          {COLOURS.map(([key, label]) => (
+            <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-medium leading-5 text-ink xl:min-h-9">
               <input
                 type="radio"
                 name="ground-colour"
                 checked={by === key}
                 onChange={() => setBy(key)}
-                className="mt-0.5 size-[18px] shrink-0 accent-blue-700"
+                className="size-[18px] shrink-0 accent-blue-700"
               />
-              <span className="min-w-0">
-                <span className="block text-[15px] font-medium leading-[22px] text-ink">{label}</span>
-                <span className="block text-[14px] leading-5 text-ink-3">{sub}</span>
-              </span>
+              {label}
             </label>
           ))}
         </div>
@@ -184,8 +188,8 @@ export default function SinkingBlockPage() {
       {webgl && (
         <>
           <div role="group" aria-label="Look from">
-            <p className="text-[15px] font-semibold text-ink">Look</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <p className="text-[15px] font-semibold text-ink">Look from</p>
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
               {VIEW_LABELS.map(([key, label]) => (
                 <Button key={key} className="xl:px-2.5" onClick={() => setView({ name: key })}>
                   {label}
@@ -197,7 +201,7 @@ export default function SinkingBlockPage() {
             <p className="mb-2 text-[15px] font-semibold text-ink">Open the block</p>
             <Slider
               id="cut"
-              label="Cut away from the sea side"
+              label="Cut from the sea side"
               min={0}
               max={60}
               value={cut}
@@ -206,7 +210,7 @@ export default function SinkingBlockPage() {
             />
             <Slider
               id="lift"
-              label="Lift the surface off the clay"
+              label="Lift the surface"
               min={0}
               max={100}
               value={lift}
@@ -215,7 +219,7 @@ export default function SinkingBlockPage() {
             />
             <Slider
               id="stretch"
-              label="Draw the sinking taller"
+              label="Exaggerate the sinking"
               min={100}
               max={1000}
               step={50}
@@ -226,16 +230,20 @@ export default function SinkingBlockPage() {
           </div>
         </>
       )}
-      <p className="text-[14px] leading-5 text-ink-3">
-        {webgl &&
-          `The drop is about a metre over 24 km, too small to see at true scale. Hills are drawn ${HILL_STRETCH}× and clay ${CLAY_STRETCH}× taller than life. `}
-        This is not a flood map.
-      </p>
+      <div className="flex items-center gap-2 text-[14px] leading-5 text-ink-2">
+        {webgl ? "Not to scale, and not a flood map" : "Not a flood map"}
+        {webgl && (
+          <Tip label="Scale">
+            The drop is about a metre over 24 km, too small to see at true scale. Hills are drawn {HILL_STRETCH}× and clay{" "}
+            {CLAY_STRETCH}× taller than life.
+          </Tip>
+        )}
+      </div>
     </>
   );
 
   const timeline = (
-    <div className="flex h-14 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 md:h-12">
+    <div data-tour="time" className="flex h-14 shrink-0 items-center gap-3 border-t border-line bg-surface px-3 md:h-12">
       {!still && (
         <button
           type="button"
@@ -296,7 +304,7 @@ export default function SinkingBlockPage() {
   return (
     <MapWorkspace
       title="Sinking block"
-      intro="The ground under Semarang and Demak, and how far it has dropped since November 2014."
+      intro="How far Semarang and Demak have dropped since 2014."
       nav={<PipesNav />}
       controlsLabel="Colours and cuts"
       controls={controls}
@@ -306,12 +314,28 @@ export default function SinkingBlockPage() {
             tabIndex={0}
             role="application"
             aria-label="Block of ground. Arrow keys move the pin by 200 metres; the reading is in the Pinned spot panel."
-            onKeyDown={movePin}
+            onKeyDown={(event) => {
+              setTouched(true);
+              movePin(event);
+            }}
+            onPointerDown={() => setTouched(true)}
             className="relative min-h-0 flex-1 -outline-offset-4"
           >
             {grid && !districtState.loading ? (
               webgl ? (
-                <GroundBlock {...{ grid, by, t, stretch, cut, view, pin, spots }} lift={lift / 100} onPin={setPin} />
+                <>
+                  <GroundBlock {...{ grid, by, t, stretch, cut, view, pin, spots }} lift={lift / 100} onPin={setPin} />
+                  {!touched && (
+                    <p className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-lg bg-navy-900 px-3.5 py-2 text-[14px] font-semibold leading-5 text-white shadow-pop md:bottom-auto md:top-4">
+                      <span className="flex items-center gap-1.5">
+                        <Rotate3d size={18} /> Drag to turn
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <MapPin size={18} /> Tap to pin
+                      </span>
+                    </p>
+                  )}
+                </>
               ) : (
                 <GroundFlat grid={grid} by={by} t={t} onPick={setPin}>
                   {grid.boreholes.map((hole) => (
@@ -366,7 +390,7 @@ export default function SinkingBlockPage() {
             </div>
             {spots.length > 0 && (
               <label className="mt-4 block text-[14px] leading-5 text-ink-2">
-                Move the pin to a district
+                Jump to a district
                 <select
                   value=""
                   onChange={(event) => {
@@ -419,14 +443,15 @@ export default function SinkingBlockPage() {
               </>
             )}
 
-            <h3 className="mt-6 text-[17px] font-semibold text-ink">What is measured and what is not</h3>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-[14px] leading-5 text-ink-2 marker:text-line-strong">
+            <Fold title="About this data" className="mt-5">
+            <ul className="list-disc space-y-2 pl-5 marker:text-line-strong">
               <li>
                 Sinking comes from Sentinel-1 radar between {monthOf(first)} and {monthOf(last)}. The satellite looks from
                 one direction, and we assume the ground only moves up or down.
               </li>
               <li>
-                The radar gives one average rate per period. The months in between are added up from those rates; they were
+                The radar gives one average rate per period. The months in between are added up from those rates; they
+                were
                 not observed one by one.
               </li>
               <li>
@@ -445,15 +470,15 @@ export default function SinkingBlockPage() {
               </li>
               <li>No data here shows how deep the wells pump, so nothing is drawn below the clay.</li>
             </ul>
-            <p className="mt-4 text-[13px] leading-[18px] text-ink-3">
+            <p>
               Sources: COMET LiCSAR (sinking, height), Sarah et al. 2020 (boreholes), ESDM 2022 (zones), ESA WorldCover
               (coast). 200 m cells.
             </p>
+            </Fold>
           </>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-2 md:px-5">
-        <p className="text-[13px] leading-[18px] text-ink-3">Click the ground or use the arrow keys to move the pin.</p>
+      <div className="border-t border-line px-4 py-2 md:px-5">
         <Link
           href="/pipes/section"
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-blue-700 hover:underline"

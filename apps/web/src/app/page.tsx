@@ -72,10 +72,10 @@ const SCREENS = [
 ] as const;
 
 const LABEL_ROWS = [
-  ["Validated", "blue", "Checked against a true value."],
-  ["Data", "green", "Taken as published, with the source and year."],
-  ["Lead", "amber", "A reason to look, not a verdict."],
-  ["Missing", "red", "Not in the record. Never filled with a guess."],
+  ["Validated", "blue", "Our method passed a test with its pass mark set in advance."],
+  ["Official", "green", "Shown as published, with the source and year."],
+  ["Not validated", "amber", "Our estimate, with no independent check yet."],
+  ["Missing", "red", "Not in the record, so we leave it empty."],
 ] as const;
 
 const CREDITS = [
@@ -122,8 +122,8 @@ export default function HomePage() {
                   Semarang declared 10&nbsp;million&nbsp;m³ of groundwater. It likely used 28 to 55.
                 </h1>
                 <p className="mt-4 max-w-[30em] text-[17px] leading-[25px] text-blue-100 md:mt-6 md:text-[20px] md:leading-[30px] lying:mt-3 lying:max-w-[46%] lying:text-[16px] lying:leading-6">
-                  The city is sinking while most of its pumping goes undeclared. AquiFair shows the gap, where to inspect,
-                  and where pipes should replace wells.
+                  The city is sinking while most of its pumping goes undeclared. AquiFair shows how big the gap is,
+                  where to inspect, and where pipes should replace wells.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-1 md:mt-8 lying:mt-4">
                   <Link href="/accounts" className={cn(ON_NAVY_ACTION, "max-sm:w-full")}>
@@ -143,7 +143,8 @@ export default function HomePage() {
           <Chapter>
             <h2 className={H2}>Even the low estimate leaves 17.8&nbsp;million&nbsp;m³ undeclared</h2>
             <Body night>
-              Household wells are exempt, so not all of it is owed. The taxable part could be anything from nothing to 44.6
+              Household wells are exempt, so not all of it is owed. The taxable part could be anything from nothing to
+              44.6
               million m³ a year. Each million is worth Rp 8.85–13.43 billion in tax.
             </Body>
             <ul className="mt-4 space-y-2 md:mt-7 md:space-y-3">
@@ -156,7 +157,8 @@ export default function HomePage() {
               ))}
             </ul>
             <Note night>
-              Million m³ a year. The column shows volume, not a real place. The estimate is not tied to one year.
+              Figures are in million m³ a year. The column only shows volume; it does not stand on a real site. The
+              estimate is not tied to one year.
             </Note>
           </Chapter>
 
@@ -166,7 +168,8 @@ export default function HomePage() {
             </p>
             <h2 className={cn(H2, "mt-3 md:mt-5")}>88 km² of ground is now at least a metre lower</h2>
             <Body night>
-              Radar satellites have watched Semarang and Demak since November 2014. The deepest spot has dropped 1.68 m.
+              Radar satellites have measured Semarang and Demak since November 2014. The deepest spot has dropped 1.68
+              m.
             </Body>
             <div className="mt-4 max-w-[400px] md:mt-7">
               <div aria-hidden className="flex h-3 overflow-hidden rounded-sm">
@@ -184,21 +187,23 @@ export default function HomePage() {
             </div>
             <Note night>
               <span aria-hidden className="mr-2 inline-block size-3 rounded-sm bg-[#5d6880] align-[-1px]" />
-              Grey has no radar reading and is not counted. Drawn 800 times taller than life. Not a flood map.
+              Grey areas have no radar reading and are not counted. The sinking is drawn 800 times larger than life.
+              This is not a flood map.
             </Note>
           </Chapter>
 
           <section data-cover className="relative min-h-svh bg-bg text-ink">
             <div className={cn(WRAP, "grid items-center gap-x-14 gap-y-8 py-16 md:py-24 lg:min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]")}>
               <div>
-                <h2 className={H2}>Pump the sand empty, and the clay above it shuts</h2>
+                <h2 className={H2}>When wells drain the sand, the clay above it shrinks</h2>
                 <Body>
-                  Deep wells draw on water held in sand. When the pressure drops, the soft clay above is squeezed and the
+                  Deep wells draw on water held in sand. When the pressure drops, the soft clay above is squeezed and
+                  the
                   ground comes down with it. Putting the water back does not lift it again.
                 </Body>
                 <Body>
-                  Radar cannot tell which well did it. About 80% of the pattern simply follows how thick the clay is. So
-                  AquiFair follows the water and the money instead.
+                  Radar cannot tell which well caused it, because about 80% of the pattern follows how thick the clay
+                  is. So AquiFair compares declared water with estimated use and works out the tax on the difference.
                 </Body>
               </div>
               <GroundCompare />
@@ -209,9 +214,9 @@ export default function HomePage() {
             <h2 className={H2}>See what each region declared, and what is missing</h2>
             <Body>
               All 35 regencies and cities of Central Java in one account book, priced with the official tariff. Semarang
-              City has the tested estimate standing beside its record.
+              City also has a tested estimate to compare its record with.
             </Body>
-            <Note>Height is the volume declared in 2023. For the revenue agency, the ESDM office and the city council.</Note>
+            <Note>Taller means more water declared in 2023. Made for the revenue agency, the ESDM office and the city council.</Note>
             <Link href="/accounts" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
               Open accounts <ArrowRight size={18} />
             </Link>
@@ -230,7 +235,8 @@ export default function HomePage() {
               ))}
             </ol>
             <Note>
-              A lead is a reason to visit, not a finding. Pins count leads per district; addresses stay with the inspectors.
+              A lead still needs a visit to confirm it. Pins count leads per district; only inspectors see the
+              addresses.
             </Note>
             <Link href="/leads" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
               Open leads <ArrowRight size={18} />
@@ -240,15 +246,14 @@ export default function HomePage() {
           <Chapter day>
             <h2 className={H2}>Bring pipes first to where wells pump the most</h2>
             <Body>
-              22 blocks of 4 km, compared by how much pumping piped water could replace and how much soft clay lies below.
+              AquiFair compares 22 blocks of 4 km by how much pumping piped water could replace and how much soft clay lies below.
             </Body>
             <Body>
-              We also tested whether sinking slowed after the West Semarang supply opened. The answer is inconclusive, and
-              the app says so.
+              We also tested whether sinking slowed after the West Semarang supply opened. The result was inconclusive.
             </Body>
             <Note>
-              <Badge tone="amber" className="mr-2">Lead</Badge>
-              Height is estimated demand per year.
+              <Badge tone="amber" className="mr-2">Not validated</Badge>
+              Taller means more estimated demand per year.
             </Note>
             <Link href="/pipes" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
               Open pipes <ArrowRight size={18} />
@@ -284,10 +289,10 @@ export default function HomePage() {
 
         <section className={cn(WRAP, "grid gap-x-16 gap-y-8 py-16 md:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
           <div>
-            <h2 className={H2}>Every number says how sure it is</h2>
+            <h2 className={H2}>Every number shows how far to trust it</h2>
             <p className="mt-4 max-w-[34em] text-[17px] leading-[26px] text-ink-2">
-              Figures carry their year and source, and estimates are shown as a range. The Arizona and West Semarang tests
-              had their pass marks written down before they ran.
+              Each figure comes with its year and source, and estimates are shown as a range. We wrote down the pass
+              marks of the Arizona and West Semarang tests before running them.
             </p>
             <Link href="/methods" className="mt-4 inline-flex min-h-11 items-center gap-2 text-[17px] font-semibold text-blue-700 underline-offset-4 hover:underline">
               See the methods and tests <ArrowRight size={18} />
@@ -354,7 +359,6 @@ export default function HomePage() {
 
           <div className="mt-9 flex flex-wrap justify-between gap-x-8 gap-y-1 border-t border-line pt-5 text-[14px] leading-5 text-ink-3">
             <span>AquiFair · public view, no sign-in</span>
-            <span>Ranges, sources and years travel with every figure.</span>
           </div>
         </div>
       </footer>

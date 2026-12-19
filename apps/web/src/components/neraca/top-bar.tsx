@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { BookOpen, ChevronDown, Coins, Droplets, MapPin, UserRound } from "lucide-react";
+import { Tour } from "@/components/neraca/tour";
 import { ROLE_LABELS, ROLE_PEOPLE, useRole, type Role } from "@/components/neraca/role-context";
 import { cn } from "@/components/neraca/ui";
 
@@ -159,6 +160,7 @@ export function TopBar() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center pr-2 md:pr-3">
+          <Tour />
           <Menu
             label={`Viewing as ${person.name}, ${person.org}. Change role`}
             panelClassName="right-0 w-[300px]"

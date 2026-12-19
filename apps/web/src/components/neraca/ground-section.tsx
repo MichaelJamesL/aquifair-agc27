@@ -101,7 +101,7 @@ export function GroundSection({ grid, a, b, cells, at, onAt }: { grid: GroundGri
   return (
     <>
       <h3 className="text-[15px] font-semibold text-ink">How fast the ground sinks, mm a year</h3>
-      <p className="text-[14px] leading-5 text-ink-3">Lower on the chart is faster. A line stops where the radar has no reading.</p>
+      <p className="text-[14px] leading-5 text-ink-3">Lower is faster</p>
       <Plot height={H1} onAt={onAt} label="Sinking rate along the line, one line per period">
         {(width) => {
           const x = (t: number) => LEFT + t * (width - LEFT - RIGHT);
@@ -154,9 +154,7 @@ export function GroundSection({ grid, a, b, cells, at, onAt }: { grid: GroundGri
       </Plot>
 
       <h3 className="mt-5 text-[15px] font-semibold text-ink">Ground and soft clay, metres above sea level</h3>
-      <p className="text-[14px] leading-5 text-ink-3">
-        The clay is an estimate. Its shape is interpolated between boreholes; only the posts are borehole readings.
-      </p>
+      <p className="text-[14px] leading-5 text-ink-3">Clay is estimated; only the posts are readings</p>
       <Plot height={H2} onAt={onAt} label="Ground height and estimated soft clay along the line">
         {(width) => {
           const x = (t: number) => LEFT + t * (width - LEFT - RIGHT);
