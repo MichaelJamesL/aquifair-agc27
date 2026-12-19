@@ -471,7 +471,7 @@ export default function SinkingBlockPage() {
               <li>No data here shows how deep the wells pump, so nothing is drawn below the clay.</li>
             </ul>
             <p>
-              Sources: COMET LiCSAR (sinking, height), Sarah et al. 2020 (boreholes), ESDM 2022 (zones), ESA WorldCover
+              Sources: COMET LiCSAR (sinking, height), Sarah et al. 2020 (boreholes), Central Java energy and minerals office 2022 (zones), ESA WorldCover
               (coast). 200 m cells.
             </p>
             </Fold>

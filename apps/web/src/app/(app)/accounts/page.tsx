@@ -20,7 +20,7 @@ type UseGroup = 2 | 3 | 4;
 const YEARS = [2020, 2021, 2022, 2023];
 const METRICS: { key: Metric; label: string; meaning: string }[] = [
   { key: "tax_gap", label: "Tax gap", meaning: "Tax on the water nobody declared, rupiah per year." },
-  { key: "declared", label: "Declared volume", meaning: "What companies reported to the ESDM office." },
+  { key: "declared", label: "Declared volume", meaning: "What companies reported to the province." },
   { key: "estimated", label: "Estimated use", meaning: "What business and households probably pump." },
   { key: "share", label: "Declared ÷ estimated", meaning: "The share of use that is reported." },
 ];
@@ -314,11 +314,10 @@ export default function AccountsPage() {
 
       <Fold title="About this data" className="mt-auto">
         <p>
-          Only Semarang City has a validated estimate. The other 34 use a regency model (BPS population, OSM industrial
-          land) that is not validated, so check their gap before acting on it.
+          Only Semarang City has a validated estimate. The other 34 use a regency model (official population data, mapped industrial land) that is not validated, so check their gap before acting on it.
         </p>
         <p>
-          Declared: Central Java ESDM office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025.
+          Declared: Central Java energy and minerals office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025.
           Tax
           rate: Semarang City Bylaw 10/2023. Boundaries: geoBoundaries, coast OpenStreetMap.
         </p>

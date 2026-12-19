@@ -80,7 +80,7 @@ const COVERAGE_CLASSES = [
 ];
 const COVERAGE_NO_DATA = "#9ca3af";
 const COVERAGE_BASIS: Record<string, string> = {
-  "Semarang City": "PDAM customers per resident, scaled to the city's 65 % service level (BPS 2024)",
+  "Semarang City": "Water utility customers per resident, scaled to the city's 65% service level (Statistics Indonesia 2024)",
   "Demak Regency": "households with piped water per family card (Demak open-data portal)",
 };
 
@@ -552,7 +552,7 @@ export default function LeadsPage() {
         <p>A roof passes or fails each filter. There is no score.</p>
         {unknown && (
           <p>
-            Another {num(unknown.count)} new roofs in closed zones have no known class. They are listed for a site check and
+            Another {num(unknown.count)} new roofs in restricted zones have no known class. They are listed for a site check and
             not counted as leads.
           </p>
         )}
@@ -560,7 +560,7 @@ export default function LeadsPage() {
           <p>
             The hint on unknown roofs is weak and proves nothing. An AlphaEarth V1 (2025) satellite embedding model,
             trained on {num(classHintMeta.training_buildings)} labelled Semarang buildings, scores the{" "}
-            {num(classHintMeta.unknown_f3_scored)} untagged roofs in closed zones;{" "}
+            {num(classHintMeta.unknown_f3_scored)} untagged roofs in restricted zones;{" "}
             {num(classHintMeta.unknown_f3_high_priority_ge_70)} score 70% or more. In a 4 km spatial-block test it reached
             factory F1 {classHintMeta.factory_f1.toFixed(2)} and large water-using PR-AUC{" "}
             {classHintMeta.large_water_using_pr_auc.toFixed(2)}. Factories and dry warehouses look similar at 10 m, so
@@ -580,13 +580,13 @@ export default function LeadsPage() {
           </p>
         )}
         <p>
-          PDAM sold industry 0.22 Mm³ in 2022 (Semarang City Bylaw 4/2024), so household piped coverage says little about a
+          The water utility sold industry 0.22 Mm³ in 2022 (Semarang City Bylaw 4/2024), so household piped coverage says little about a
           factory.
         </p>
         <p>
-          Zones and wells: Central Java ESDM office 2022 map under ESDM Ministerial Regulation 31/2018, digitised from the
+          Zones and wells: Central Java energy and minerals office 2022 map under Energy Ministry Regulation 31/2018, digitised from the
           vector PDF, coast fitted to OpenStreetMap. New roofs: Sentinel-2 2021–2026. Class: OpenStreetMap, then Overture
-          places. Coverage: BPS Semarang City 2024, Demak open-data portal 2025.
+          places. Coverage: Statistics Indonesia 2024 for Semarang City, Demak open-data portal 2025.
         </p>
       </Fold>
     </>
@@ -599,7 +599,7 @@ export default function LeadsPage() {
           <div className="flex items-center gap-2 text-[15px] font-semibold leading-5 text-ink">
             Homes with piped water
             <Tip label="Piped water coverage">
-              Share of a district on PDAM pipes: Semarang City 2023, Demak Regency 2025. Below 50% counts as outside the
+              Share of a district on the water utility's pipes: Semarang City 2023, Demak Regency 2025. Below 50% counts as outside the
               network for hotels, malls and hospitals. Tap a district for its value.
             </Tip>
           </div>
@@ -647,7 +647,7 @@ export default function LeadsPage() {
   return (
     <MapWorkspace
       title="Inspection leads"
-      intro="New large water users in no-permit zones. Each one still needs a visit."
+      intro="New large water users where new wells are limited or banned. Each one still needs a visit."
       controlsLabel={isInspector ? "Filters and layers" : "Classes and layers"}
       controls={controls}
       map={
@@ -770,7 +770,7 @@ export default function LeadsPage() {
                         )}
                       </span>
                       <span className="mt-0.5 block text-[14px] leading-5 text-ink-3">
-                        {num(lead.footprint_m2)} m² · since {lead.built_year} · {lead.zone ? `${lead.zone} zone` : "not in a closed zone"} ·{" "}
+                        {num(lead.footprint_m2)} m² · since {lead.built_year} · {lead.zone ? `${lead.zone} zone` : "not in a restricted zone"} ·{" "}
                         {lead.pdam_coverage == null ? "piped share unknown" : `${Math.round(lead.pdam_coverage * 100)}% piped`}
                       </span>
                     </span>

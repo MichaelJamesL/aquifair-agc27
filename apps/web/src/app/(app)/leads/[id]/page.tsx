@@ -182,7 +182,7 @@ export default function LeadDetailPage() {
 const OUTCOMES: { key: Feedback["outcome"]; label: string }[] = [
   { key: "unregistered_well", label: "Unregistered well" },
   { key: "registered_well", label: "Registered well" },
-  { key: "pdam_customer", label: "PDAM customer" },
+  { key: "pdam_customer", label: "Water utility customer" },
   { key: "no_well", label: "No well" },
 ];
 
@@ -377,7 +377,7 @@ function LeadRecord({ lead }: { lead: Lead }) {
                 </span>
               </Fact>
             )}
-            <Fact term="PDAM supply" label={lead.labels.pdam_status}>
+            <Fact term="Piped supply" label={lead.labels.pdam_status}>
               <span className="font-normal">{lead.pdam_status}</span>
             </Fact>
             <Fact term="Filters">

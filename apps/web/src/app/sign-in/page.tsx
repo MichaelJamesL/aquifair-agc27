@@ -11,19 +11,19 @@ const ROLES: { key: Role; title: string; sub: string; icon: typeof Landmark }[] 
   {
     key: "regulator",
     title: "Revenue agency · city council",
-    sub: "Groundwater accounts · Tax gap, NPA, first tax check",
+    sub: "Groundwater accounts · Tax gap, official price, first tax check",
     icon: Landmark,
   },
   {
     key: "inspector",
-    title: "ESDM office inspector",
+    title: "Provincial inspector",
     sub: "Inspection leads · Lead list, field results, permit registry",
     icon: MapPin,
   },
   {
     key: "planner",
     title: "Water utility · planning · public works",
-    sub: "Pipes instead of pumps · Priority map, SPAM test",
+    sub: "Pipes instead of pumps · Priority map, new pipes test",
     icon: Droplets,
   },
 ];
@@ -109,7 +109,7 @@ export default function SignInPage() {
 
       <aside className="flex flex-col justify-between gap-8 bg-navy-900 px-4 py-8 text-white md:px-8 lg:pb-12 lg:pt-0">
         <p className="max-w-[56ch] text-[16px] leading-6 text-blue-100 lg:text-[17px] lg:leading-[26px]">
-          Each role sees the tool it needs. Permit and well records stay with the ESDM office; public views show areas,
+          Each role sees the tool it needs. Permit and well records stay with the provincial energy and minerals office; public views show areas,
           ranges and land-use classes only.
         </p>
         <ul className="space-y-3 text-[15px] leading-6 text-blue-100">

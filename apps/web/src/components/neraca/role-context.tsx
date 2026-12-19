@@ -16,7 +16,7 @@ const RoleContext = createContext<RoleContextValue | null>(null);
 export const ROLE_LABELS: Record<Role, string> = {
   public: "Public viewer",
   regulator: "Revenue agency · city council",
-  inspector: "ESDM office inspector",
+  inspector: "Provincial inspector",
   planner: "Water utility · planning · public works",
 };
 
@@ -29,7 +29,7 @@ export const ROLE_PEOPLE: Record<Role, { name: string; org: string; initials: st
   },
   inspector: {
     name: "Arif R.",
-    org: "Inspector · Central Java ESDM office",
+    org: "Central Java energy and minerals office",
     initials: "AR",
   },
   planner: {

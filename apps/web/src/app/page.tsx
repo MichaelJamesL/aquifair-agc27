@@ -80,7 +80,7 @@ const LABEL_ROWS = [
 ] as const;
 
 const CREDITS = [
-  "Central Java ESDM office open data, 2020–23 · CC-BY",
+  "Central Java energy and minerals office open data, 2020–23 · CC-BY",
   "Central Java Governor Regulation 7/2025 groundwater price",
   "Semarang City Bylaw 10/2023",
   "Sentinel-1 LiCSAR · COMET",
@@ -215,7 +215,7 @@ export default function HomePage() {
               All 35 regencies and cities of Central Java in one account book, priced with the official tariff. Semarang
               City also has a tested estimate to compare its record with.
             </Body>
-            <Note>Taller means more water declared in 2023. Made for the revenue agency, the ESDM office and the city council.</Note>
+            <Note>Taller means more water declared in 2023. Made for the revenue agency, the provincial energy and minerals office and the city council.</Note>
             <Link href="/accounts" className={cn(ACTION, "mt-4 max-sm:w-full md:mt-7")}>
               Open accounts <ArrowRight size={18} />
             </Link>
@@ -327,8 +327,6 @@ export default function HomePage() {
               <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair" width={108} height={28} />
               <p className="mt-4 text-ink-2">
                 ASEAN Geospatial Challenge 2027
-                <br />
-                National Level Indonesia
               </p>
               <p className="mt-2 max-w-[300px] text-ink-3">Aligned with SDG 6.1, 6.4, 6.5, 11.5, 13.1, 16.6 and 17.1.</p>
             </div>

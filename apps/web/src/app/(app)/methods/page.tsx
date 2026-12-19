@@ -41,7 +41,7 @@ const LABELS: {
     tone: "green",
     name: "Official",
     copy: "Official records shown as published, with year and source.",
-    foot: "ESDM declared volumes · NPA price table · conservation zones",
+    foot: "Declared volumes · official price table · conservation zones",
   },
 ];
 
@@ -56,11 +56,11 @@ const STEPS = [
   },
   {
     title: "How much is used",
-    body: "Semarang City: validated 16 km split, 27.9 / 43.8 / 54.7 Mm³ (P10/P50/P90). The other 34 regencies and cities: a regency model from BPS population, household water sources and OSM industrial land, not validated.",
+    body: "Semarang City: validated 16 km split, 27.9 / 43.8 / 54.7 Mm³ (P10/P50/P90). The other 34 regencies and cities: a regency model from official population data, household water sources and mapped industrial land, not validated.",
   },
   {
     title: "Who and where",
-    body: "Declared volumes, NPA prices, conservation zones, new buildings, PDAM coverage and SPAM service areas.",
+    body: "Declared volumes, official prices, conservation zones, new buildings, piped coverage and new supply areas.",
   },
 ];
 
@@ -115,7 +115,7 @@ const MODULE_LABEL = { A: "Accounts", B: "Leads", C: "Pipes" } as const;
 
 const MODULES = [
   { href: "/accounts", name: "Accounts:", copy: "declared vs estimated, priced" },
-  { href: "/leads", name: "Leads:", copy: "new users in no-permit zones" },
+  { href: "/leads", name: "Leads:", copy: "new users where wells are limited or banned" },
   { href: "/pipes", name: "Pipes:", copy: "where piped water replaces pumps" },
 ];
 

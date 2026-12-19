@@ -46,7 +46,7 @@ const GAP_PARTS = [
   {
     taxable: false,
     title: "Real decline in pumping",
-    body: "Registered volume was 15–25 Mm³ in 2003–06 and about 10 Mm³ in 2022–23. Part of the drop is real: PDAM supply grew and some factories closed.",
+    body: "Registered volume was 15–25 Mm³ in 2003–06 and about 10 Mm³ in 2022–23. Part of the drop is real: piped supply grew and some factories closed.",
   },
   {
     taxable: true,
@@ -65,7 +65,7 @@ const GROUP_USE: Record<number, string> = {
   2: "high-risk business",
   3: "medium-risk business",
   4: "low-risk business",
-  5: "social / govt / BUMD",
+  5: "social, government or public company",
 };
 
 
@@ -203,7 +203,7 @@ export default function AccountDetailPage() {
       op: "÷",
       label: "Declared volume",
       value: `${mm3(billing?.declared_volume.value ?? account.declared.value, 2)} Mm³`,
-      sub: `${billing?.year ?? account.year}, ESDM`,
+      sub: `${billing?.year ?? account.year}, official record`,
     },
     {
       op: "=",
@@ -450,7 +450,7 @@ export default function AccountDetailPage() {
                     <th className="py-2 pr-4 font-semibold">Realised tax</th>
                     <th className="py-2 pr-4 font-semibold">Declared</th>
                     <th className="py-2 pr-4 font-semibold">Rp/m³</th>
-                    <th className="py-2 pr-4 font-semibold">Band (20% of NPA, groups 2–4)</th>
+                    <th className="py-2 pr-4 font-semibold">Band (20% of taxable value, groups 2–4)</th>
                     <th className="py-2 font-semibold">Outcome</th>
                   </tr>
                 </thead>
@@ -467,7 +467,7 @@ export default function AccountDetailPage() {
                       <td data-label="Rp/m³" className={cn(STACKED_CELL, "font-semibold text-ink max-md:before:font-normal")}>
                         {num(row.implied_tax_per_m3.value)}
                       </td>
-                      <td data-label="Band (20% of NPA, groups 2–4)" className={cn(STACKED_CELL, "text-ink-2")}>
+                      <td data-label="Band (20% of taxable value, groups 2–4)" className={cn(STACKED_CELL, "text-ink-2")}>
                         <span>
                           {rangeText(row.expected_band, 0)}
                           <span className="block text-[13px] leading-[18px] text-ink-3">{row.regulation}</span>
@@ -494,7 +494,7 @@ export default function AccountDetailPage() {
                 <Tip label="Groundwater price">
                   <Terms
                     items={[
-                      ["NPA, the taxable value", `Base price (HAB, Rp ${num(HAB[account.region.wilayah], 0)} per m³ in area ${account.region.wilayah}) × a weight (BAT) for the business group and volume.`],
+                      ["Taxable value", `Base price (Rp ${num(HAB[account.region.wilayah], 0)} per m³ in area ${account.region.wilayah}) × a weight for the business group and volume.`],
                       ["Which table", "Good quality water, alternative source available (table 3a). Five volume tiers; the first and last are shown."],
                     ]}
                   />
@@ -555,18 +555,18 @@ of declared groundwater is industrial
             {account.gap.note && <p>Gap: {account.gap.note}</p>}
             <p>
               {semarang
-                ? "Declared: Semarang City Bylaw 2024 for 2003–19, ESDM open data 2020–23. Year-to-year swings show the series is itself noisy."
-                : "Declared: ESDM open data 2020–23. Years with no declared volume are left out."}
+                ? "Declared: Semarang City Bylaw 2024 for 2003–19, official open data 2020–23. Year-to-year swings show the series is itself noisy."
+                : "Declared: official open data 2020–23. Years with no declared volume are left out."}
             </p>
             <p>
               Price: Central Java Governor Regulation 7/2025. The price area C annex prints its P column with an
               apparent typo,
-              so the NPA column is used as printed. Household exemption comes from a secondary source; check the Law 1/2022
+              so the taxable-value column is used as printed. Household exemption comes from a secondary source; check the Law 1/2022
               article before leaving households out of the rupiah figure.
             </p>
             {semarang && (
               <p>
-                The utility (PDAM) distributed {PDAM_DISTRIBUTED} Mm³ in 2022. It covers 62% of domestic demand and takes about
+                The water utility distributed {PDAM_DISTRIBUTED} Mm³ in 2022. It covers 62% of domestic demand and takes about
                 19% of its supply from deep groundwater. Industry runs almost entirely on its own wells.
               </p>
             )}

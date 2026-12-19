@@ -55,7 +55,7 @@ const LAYER_VALUE: Record<LayerKey, { get: (item: PipePriority) => number; unit:
   priority: { get: (item) => item.score, unit: "score", digits: 2 },
   demand4: { get: (item) => item.cell.demand_m3_yr / 1e6, unit: "Mm³/yr", digits: 1 },
   clay: { get: (item) => item.cell.clay_m, unit: "m clay", digits: 0 },
-  supply: { get: (item) => item.cell.supply_m3_yr / 1e6, unit: "Mm³/yr SPAM", digits: 1 },
+  supply: { get: (item) => item.cell.supply_m3_yr / 1e6, unit: "Mm³/yr new supply", digits: 1 },
 };
 
 /** What one 4 km block holds; shared by the hover tooltip and the pinned card. */
@@ -70,7 +70,7 @@ function BlockDetail({ item, rank, of, pinned }: { item: PipePriority; rank: num
     ["Groundwater demand", `${mm3(cell.demand_m3_yr, 1)}${range} Mm³/yr`],
     ["Soft clay", `${num(cell.clay_m)} m thick`],
     ["Sinking", cell.sinking_mm_yr == null ? "no radar reading" : `${num(cell.sinking_mm_yr)} mm/yr`],
-    ["New SPAM supply", cell.supply_m3_yr > 0 ? `${mm3(cell.supply_m3_yr, 1)} Mm³/yr` : "none"],
+    ["New piped supply", cell.supply_m3_yr > 0 ? `${mm3(cell.supply_m3_yr, 1)} Mm³/yr` : "none"],
   ];
   return (
     <div>
@@ -238,7 +238,7 @@ export default function PipesPage() {
               items={[
                 ["Groundwater demand", "Water pumped by homes and businesses that piped water could replace."],
                 ["Soft clay", "The thicker the clay, the more the ground can sink."],
-                ["No new pipes yet", "Favours blocks the West Semarang water project (SPAM) does not reach."],
+                ["No new pipes yet", "Favours blocks the West Semarang water supply project does not reach."],
               ]}
             />
           </Tip>
@@ -301,12 +301,12 @@ export default function PipesPage() {
 
       <Fold title="About this data" className="mt-auto">
         <p>
-          22 blocks of 4 km, the grid of our demand model. Demand is homes beyond the PDAM network plus business on its own
+          22 blocks of 4 km, the grid of our demand model. Demand is homes beyond the piped network plus business on its own
           wells. It is not validated per block. Only the total for west and central Semarang is: 27.9–54.7 Mm³, most likely
           43.8.
         </p>
         <p>
-          New supply: {spam?.name ?? "West Semarang SPAM"}, since January 2024,{" "}
+          New supply: {spam?.name ?? "West Semarang water supply"}, since January 2024,{" "}
           {spam?.uptake_lps_2024_01 == null ? "605" : num(spam.uptake_lps_2024_01)} L/s and{" "}
           {spam?.connections_actual_2024_09 == null ? "47,261" : num(spam.connections_actual_2024_09)} connections by
           September 2024. Its service map is not public, so the supply is spread by area over West Semarang, Tugu and

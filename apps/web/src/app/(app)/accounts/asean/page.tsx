@@ -20,8 +20,8 @@ const CITIES: CityRow[] = [
     name: "Central Java",
     sub: "35 regencies and cities",
     sinking: "LiCSAR frames 076D and 127A, processed for Semarang",
-    declared: "ESDM open XLSX 2020–23, every regency and city",
-    piped: "Piped coverage per district (BPS 2024, Demak 2025); 4 km priority grid for Semarang–Demak",
+    declared: "Open government data 2020–23, every regency and city",
+    piped: "Piped coverage per district (Statistics Indonesia 2024, Demak 2025); 4 km priority grid for Semarang–Demak",
     policy: "Governor Regulation 7/2025 price table; 2022 conservation-zone map",
     status: "Full",
     tone: "green",
@@ -30,10 +30,10 @@ const CITIES: CityRow[] = [
   },
   {
     name: "Jakarta",
-    sub: "DKI",
+    sub: "Indonesia",
     sinking: "LiCSAR (free)",
     declared: "Source pending",
-    piped: "PAM Jaya coverage 66–82%, 100% target by 2030",
+    piped: "City water utility coverage 66–82%, 100% target by 2030",
     policy:
       "Governor Regulation 93/2021: no groundwater for large buildings in 9 zones and 12 road segments from 1 Aug 2023",
     status: "Waiting for data",
@@ -46,7 +46,7 @@ const CITIES: CityRow[] = [
     sinking: "LiCSAR (free)",
     declared:
       "City totals in the news: 716,581 → 252,528 m³/day by end 2024, target 100,000",
-    piped: "SAWACO seals wells as piped supply arrives",
+    piped: "The city water utility seals wells as piped supply arrives",
     policy: "Reduction target: 100,000 m³/day",
     status: "Accounts only",
     tone: "blue",
@@ -56,7 +56,7 @@ const CITIES: CityRow[] = [
     name: "Bangkok",
     sub: "Thailand",
     sinking: "LiCSAR (free)",
-    declared: "DGR records, to add",
+    declared: "Groundwater department records, to add",
     piped: "Piped-water expansion where mains reach",
     policy: "Groundwater charge; pumping ban where pipes exist",
     status: "Reference case",
@@ -193,7 +193,7 @@ export default function AseanComparisonPage() {
             ))}
           </dl>
           <p className="mt-4 text-[14px] leading-5 text-ink-3">
-            Source: Tuoi Tre. SAWACO sealed wells as piped supply reached them.
+            Source: Tuoi Tre. The city water utility sealed wells as piped supply reached them.
           </p>
         </section>
 

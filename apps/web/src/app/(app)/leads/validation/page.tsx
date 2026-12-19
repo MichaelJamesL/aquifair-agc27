@@ -20,12 +20,12 @@ const CLASS_ROWS = [
 
 const VISIT_LEGEND = [
   { label: "Unregistered well", colour: "bg-gap" },
-  { label: "Registered or on PDAM", colour: "bg-navy-800" },
+  { label: "Registered or on piped water", colour: "bg-navy-800" },
   { label: "No well", colour: "bg-line-strong" },
   { label: "Not visited", colour: "bg-subtle" },
 ];
 
-const HIT_COLUMNS = ["Leads", "Visited", "Unregistered", "Reg. / PDAM", "No well", "90% interval", "Hit rate"];
+const HIT_COLUMNS = ["Leads", "Visited", "Unregistered", "Reg. / piped", "No well", "90% interval", "Hit rate"];
 
 const ARIZONA_ROWS = [
   { label: "Truth", value: "ADWR Wells 55: install (else approval) date and location" },
@@ -315,9 +315,9 @@ export default function LeadsValidationPage() {
       <Fold title="What is not a lead" className="mt-6">
         <p>Sites that already had their own supply before 2022. The accounts cover them as declared volume.</p>
         <p>
-          The PDAM network map is not public. Until PDAM shares coverage per village, the piped-water filter uses
+          The water utility's network map is not public. Until it shares coverage per village, the piped-water filter uses
           coverage per
-          district (BPS 2024, Demak open-data portal 2025).
+          district (Statistics Indonesia 2024, Demak open-data portal 2025).
         </p>
       </Fold>
     </div>

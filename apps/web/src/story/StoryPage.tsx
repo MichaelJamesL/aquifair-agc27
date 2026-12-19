@@ -143,7 +143,7 @@ const C = {
   closing: tx("See the hot spots for yourself", "Lihat sendiri titik panasnya"),
   readMethod: tx("Read the method", "Baca metodenya"),
   footer: [
-    tx("Team Ganesha Makara · ASEAN Geospatial Challenge 2027, National Level: Indonesia", "Tim Ganesha Makara · ASEAN Geospatial Challenge 2027, Tingkat Nasional: Indonesia"),
+    tx("Team Ganesha Makara · ASEAN Geospatial Challenge 2027", "Tim Ganesha Makara · ASEAN Geospatial Challenge 2027"),
     tx("Data: Copernicus Sentinel-1, LiCSAR, GACOS, InaCORS and DEMNAS (BIG), OpenStreetMap", "Data: Copernicus Sentinel-1, LiCSAR, GACOS, InaCORS dan DEMNAS (BIG), OpenStreetMap"),
   ],
 };

@@ -33,7 +33,7 @@ const CITIES = [
   },
   {
     city: "Ho Chi Minh City",
-    fact: "716,581 → 252,528 m³/day by end 2024 as SAWACO sealed wells.",
+    fact: "716,581 → 252,528 m³/day by end 2024 as the city water utility sealed wells.",
   },
   {
     city: "Jakarta",
@@ -314,7 +314,7 @@ export default function SpamTestPage() {
 
         <div className="space-y-8">
           <section>
-            <h2 className="text-[20px] font-semibold leading-6 text-ink">{spam?.name ?? "West Semarang SPAM"}</h2>
+            <h2 className="text-[20px] font-semibold leading-6 text-ink">{spam?.name ?? "West Semarang water supply"}</h2>
             <dl className="mt-2 divide-y divide-line border-t border-line-strong">
               <Fact label="Source" value="Jatibarang reservoir, surface water" />
               <Fact
