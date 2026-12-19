@@ -443,7 +443,7 @@ export default function PipesPage() {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
+      <div className="relative min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
         {priorityState.loading && !priority ? (
           <div className="py-4">
             <LoadingBlock label="Ranking cells…" />
