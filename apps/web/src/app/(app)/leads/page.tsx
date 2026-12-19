@@ -466,10 +466,12 @@ export default function LeadsPage() {
               <span>
                 {isUnknownPreset
                   ? `Back to ${num(inspectorLeads)} official leads`
-                  : `Inspect ${num(unknownCheckCount)} unknown roofs (hint-sorted)`}
+                  : classHintMeta
+                    ? `${num(unknownCheckCount)} unconfirmed roofs, ${num(classHintMeta.unknown_f3_high_priority_ge_70)} likely water users`
+                    : `${num(unknownCheckCount)} unconfirmed roofs`}
               </span>
               <span className="ml-2 shrink-0 text-[13px] font-semibold text-amber-800">
-                {isUnknownPreset ? "Active" : "WEAK hint"}
+                {isUnknownPreset ? "Active" : "Weak hint"}
               </span>
             </button>
           )}
@@ -558,7 +560,7 @@ export default function LeadsPage() {
         )}
         {classHintMeta && (
           <p>
-            The hint on unknown roofs is weak and proves nothing. An AlphaEarth V1 (2025) satellite embedding model,
+            The hint on unconfirmed roofs is weak and proves nothing. An AlphaEarth V1 (2025) satellite embedding model,
             trained on {num(classHintMeta.training_buildings)} labelled Semarang buildings, scores the{" "}
             {num(classHintMeta.unknown_f3_scored)} untagged roofs in restricted zones;{" "}
             {num(classHintMeta.unknown_f3_high_priority_ge_70)} score 70% or more. In a 4 km spatial-block test it reached

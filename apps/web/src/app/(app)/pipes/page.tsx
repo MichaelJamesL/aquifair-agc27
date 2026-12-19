@@ -367,7 +367,7 @@ export default function PipesPage() {
 
   return (
     <MapWorkspace
-      title="Pipes instead of pumps"
+      title="Pipe planning"
       intro="Where piped water would spare the most groundwater on the softest ground."
       nav={<PipesNav />}
       controlsLabel="Weights and layers"
@@ -395,9 +395,6 @@ export default function PipesPage() {
           <h2 className="text-[20px] font-semibold leading-6 text-ink">Where pipes come first</h2>
           <LabelBadge label="SCENARIO" />
         </div>
-        <p className="mt-1 text-[15px] leading-5 text-ink-2">
-          Ranked by your weights. Do not read it as a prediction: ranking inside a city failed our validation.
-        </p>
         <p aria-hidden className="mt-3 flex justify-between text-[14px] font-semibold leading-5 text-ink-3">
           <span>Block</span>
           <span>Score</span>

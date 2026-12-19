@@ -23,7 +23,7 @@ const ROLES: { key: Role; title: string; sub: string; icon: typeof Landmark }[] 
   {
     key: "planner",
     title: "Water utility · planning · public works",
-    sub: "Pipes instead of pumps · Priority map, new pipes test",
+    sub: "Pipe planning · Priority map, new pipes test",
     icon: Droplets,
   },
 ];
