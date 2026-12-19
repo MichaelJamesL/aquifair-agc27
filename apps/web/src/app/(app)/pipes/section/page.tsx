@@ -22,9 +22,10 @@ import {
 import { useApi } from "@/lib/use-api";
 import { GroundFlat } from "@/components/neraca/ground-flat";
 import { GroundSection, PERIOD_LINES, holesNear } from "@/components/neraca/ground-section";
+import { Fold, LabelBadge } from "@/components/neraca/help";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import { PipesNav } from "@/components/neraca/pipes-nav";
-import { ErrorBlock, InfoNote, LabelBadge, LoadingBlock, cn } from "@/components/neraca/ui";
+import { ErrorBlock, InfoNote, LoadingBlock, cn } from "@/components/neraca/ui";
 
 const PRESETS: { label: string; a: Point; b: Point }[] = [
   { label: "Along the boreholes", a: [8, 46], b: [114, 64] },
@@ -118,7 +119,8 @@ function LineMap({ grid, ends, at, setEnds }: { grid: GroundGrid; ends: Ends; at
   const addMarkers = (map: MlMap) => {
     const add = (end: "a" | "b") => {
       const node = document.createElement("div");
-      node.className = "flex size-11 cursor-grab items-center justify-center rounded-full";
+      // the pale ring around the letter is the grip
+      node.className = "flex size-12 cursor-grab items-center justify-center rounded-full bg-blue-700/25 hover:bg-blue-700/40 active:cursor-grabbing";
       node.innerHTML = `<span class="flex size-8 items-center justify-center rounded-full border-2 border-white bg-blue-700 text-[15px] font-semibold text-white shadow-pop">${end.toUpperCase()}</span>`;
       const marker = new Marker({ element: node, draggable: true }).setLngLat(toLngLat(grid, ...ends[end])).addTo(map);
       node.tabIndex = 0;
@@ -181,7 +183,7 @@ export default function CutTheCityPage() {
         <div className="px-4 py-4 md:px-5">
           <h1 className="text-[24px] font-semibold leading-7 text-ink">Cut the city</h1>
           <p className="mt-1 text-[15px] leading-[21px] text-ink-2">
-            Draw a line and see what lies under it. Move its ends by dragging A or B, or with the arrow keys.
+            Drag A or B to see what lies under the line.
           </p>
           <PipesNav />
           <div role="group" aria-label="Ready-made lines" className="mt-3 flex flex-wrap gap-2">
@@ -204,7 +206,7 @@ export default function CutTheCityPage() {
             })}
           </div>
         </div>
-        <section aria-label="Map" className="relative h-[46svh] min-h-[300px] bg-sea lg:h-auto lg:min-h-0 lg:flex-1">
+        <section data-tour="map" aria-label="Map" className="relative h-[46svh] min-h-[300px] bg-sea lg:h-auto lg:min-h-0 lg:flex-1">
           {grid &&
             (webgl ? (
               <LineMap grid={grid} ends={ends} at={spot} setEnds={setEnds} />
@@ -222,7 +224,8 @@ export default function CutTheCityPage() {
         <div className="border-t border-line px-4 py-3 md:px-5">
           {!webgl && (
             <InfoNote tone="gray" className="mb-3">
-              This browser cannot draw the street map, so the ends cannot be dragged. Use the ready-made lines. The flat map
+              This browser cannot draw the street map, so the ends cannot be dragged. Use the ready-made lines. The flat
+              map
               shows the total drop since 2014.
             </InfoNote>
           )}
@@ -248,7 +251,7 @@ export default function CutTheCityPage() {
         </div>
       </div>
 
-      <section aria-label="Under the line" className="border-t border-line bg-surface px-4 py-5 md:px-6 lg:overflow-y-auto lg:border-t-0">
+      <section data-tour="charts" aria-label="Under the line" className="border-t border-line bg-surface px-4 py-5 md:px-6 lg:overflow-y-auto lg:border-t-0">
         {!grid ? (
           groundState.error ? (
             <ErrorBlock message={groundState.error} retry={groundState.reload} />
@@ -329,8 +332,8 @@ export default function CutTheCityPage() {
 
             <GroundSection {...{ grid, a, b, cells, at }} onAt={setAt} />
 
-            <h3 className="mt-6 text-[17px] font-semibold text-ink">What is measured and what is not</h3>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-[14px] leading-5 text-ink-2 marker:text-line-strong">
+            <Fold title="About this data" className="mt-5">
+            <ul className="list-disc space-y-2 pl-5 marker:text-line-strong">
               <li>
                 {holes.length
                   ? `Boreholes within 2 km of this line: ${holes.map((hole) => `${hole.id} (${hole.clay_m} m of clay, ${num(hole.km, 1)} km away)`).join(", ")}.`
@@ -342,17 +345,18 @@ export default function CutTheCityPage() {
                 A post can therefore be longer or shorter than the clay drawn around it.
               </li>
               <li>
-                Sinking is measured by Sentinel-1 radar, one average rate per period and 200 m cell. The satellite looks from
+                Sinking is measured by Sentinel-1 radar, one average rate per period and 200 m cell. The satellite looks
+                from
                 one direction, and we assume the ground only moves up or down.
               </li>
               <li>
-                Ground height comes from the elevation model delivered with the radar data. Its survey year is not on record
+                Ground height comes from the elevation model delivered with the radar data. Its survey year is not on
+                record
                 here, so low ground near the coast may be lower today.
               </li>
             </ul>
-            <p className="mt-4 text-[13px] leading-[18px] text-ink-3">
-              Sources: COMET LiCSAR (sinking, height), Sarah et al. 2020 (boreholes), ESA WorldCover (coast).
-            </p>
+            <p>Sources: COMET LiCSAR (sinking, height), Sarah et al. 2020 (boreholes), ESA WorldCover (coast).</p>
+            </Fold>
             <Link href="/pipes/block" className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline">
               See it in 3D <ArrowRight size={17} />
             </Link>

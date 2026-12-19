@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, Download, FileSearch, Info } from "lucide-react";
-import type { HitRate } from "@/lib/api";
+import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import type { HitRate, ValidationCheck } from "@/lib/api";
 import { api } from "@/lib/api";
 import { num, percent } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
-import { Badge, Button, CodeTag, ErrorBlock, InfoNote, LoadingBlock, SectionTitle, cn, checkTone } from "@/components/neraca/ui";
+import { Fold, Terms, Tip } from "@/components/neraca/help";
+import { Badge, Button, ErrorBlock, LoadingBlock, SectionTitle, checkText, checkTone, cn } from "@/components/neraca/ui";
 
 const CLASS_ROWS = [
   { key: "factory", label: "Factory" },
@@ -55,18 +56,6 @@ function classRow(label: string, key: string, hits: HitRate[], leads: number) {
   };
 }
 
-function Count({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div>
-      <dt className="text-[15px] font-medium leading-5 text-ink-2">{label}</dt>
-      <dd>
-        <span className="mt-1 block text-[28px] font-semibold leading-8 text-ink">{value}</span>
-        <span className="block text-[14px] leading-5 text-ink-3">{sub}</span>
-      </dd>
-    </div>
-  );
-}
-
 function HitRow({ name, cells, total = false }: { name: string; cells: string[]; total?: boolean }) {
   return (
     <tr className={cn("border-t border-line max-md:relative max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-3", total && "bg-bg")}>
@@ -96,12 +85,27 @@ function HitRow({ name, cells, total = false }: { name: string; cells: string[];
   );
 }
 
-function ResultNote({ title, badges, children }: { title: string; badges: ReactNode; children: ReactNode }) {
+/** One question, the test's verdict, the figure behind it, and the method for those who open it. */
+function Verdict({ check, question, finding, children }: { check?: ValidationCheck; question: string; finding: ReactNode; children?: ReactNode }) {
   return (
-    <section className="border-line px-4 py-5 text-[15px] leading-[22px] text-ink-2 max-lg:[&+&]:border-t md:px-5 lg:[&+&]:border-l">
-      <h2 className="text-[20px] font-semibold leading-6 text-ink">{title}</h2>
-      <div className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">{badges}</div>
-      <div className="mt-3 space-y-3">{children}</div>
+    <section className="border-line px-4 pt-5 max-lg:[&+&]:border-t md:px-5 lg:[&+&]:border-l">
+      <h3 className="text-[17px] font-semibold leading-6 text-ink">{question}</h3>
+      {check && (
+        <>
+          <div className="mt-2 space-y-1.5 text-[15px] leading-[22px] text-ink-2">
+            <Badge tone={checkTone(check.result)}>{checkText(check.result)}</Badge>
+            {check.status === "done" && <p>{finding}</p>}
+          </div>
+          <Fold title="Test details" className="mt-4">
+            <p>
+              <span className="font-semibold text-ink">Pass mark ({check.code}). </span>
+              {check.pass_mark}
+            </p>
+            {check.detail && <p>{check.detail}</p>}
+            {children}
+          </Fold>
+        </>
+      )}
     </section>
   );
 }
@@ -139,40 +143,15 @@ export default function LeadsValidationPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
-      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-8 text-ink md:text-[32px] md:leading-10">
-            How good are the leads?
-          </h1>
-          <p className="mt-2 max-w-[70ch] text-[16px] leading-6 text-ink-2">
-            Every visit is recorded. Site by site this builds the registry no open source has, and
-            the hit rate shows which lead classes deserve a visit first.
-          </p>
-        </div>
-        <div className="shrink-0 md:w-[240px] md:text-right">
-          <Button size="md" icon={<Download size={18} />} disabled aria-describedby="export-reason">
-            Export registry
-          </Button>
-          {hitsLoaded && totalVisits === 0 && (
-            <p id="export-reason" className="mt-1.5 text-[14px] leading-5 text-ink-3">
-              No visit has been recorded, so there is no registry to export.
-            </p>
-          )}
-        </div>
-      </div>
-
-      {!isInspector && (
-        <InfoNote tone="amber" className="mt-5 max-w-[820px]" icon={<Info size={18} />}>
-          Field visits and hit rates are inspector-only, so this page shows the public counts and
-          stays empty.
-          <span className="block">
-            <button type="button" className="font-semibold underline max-md:min-h-11" onClick={() => setRole("inspector")}>
-              Switch to inspector
-            </button>{" "}
-            to load them.
-          </span>
-        </InfoNote>
-      )}
+      <Link href="/leads" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-blue-700 hover:underline md:min-h-0">
+        <ArrowLeft size={17} /> All leads
+      </Link>
+      <h1 className="mt-2 text-[28px] font-semibold leading-8 text-ink md:mt-4 md:text-[32px] md:leading-10">
+        How good are the leads?
+      </h1>
+      <p className="mt-1 text-[16px] leading-6 text-ink-2">
+        Not proven yet. {hitsLoaded && totalVisits > 0 ? "Field visits have started." : "Field visits will decide."}
+      </p>
 
       {summaryState.error && (
         <div className="mt-5">
@@ -185,20 +164,75 @@ export default function LeadsValidationPage() {
         </div>
       )}
 
-      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line-strong pt-4 md:grid-cols-4">
-        <Count label="Leads issued" value={leadFigure(totalLeads)} sub="Passed all four filters" />
-        <Count label="Visited" value={visitFigure(totalVisits)} sub={isInspector ? "Field visits recorded" : "Inspector only"} />
-        <Count label="Unregistered wells" value={visitFigure(totalUnregistered)} sub="Found on a visit" />
-        <Count label="Hit rate" value={percent(totalRate)} sub="Unregistered ÷ visited" />
-      </dl>
-
       <section className={cn(PANEL, "mt-6")}>
+        <h2 className="px-4 pt-5 text-[20px] font-semibold leading-6 text-ink md:px-5">What the tests say</h2>
+        {validationState.loading && !checks.length ? (
+          <div className="p-4 md:p-5">
+            <LoadingBlock label="Loading the tests…" />
+          </div>
+        ) : validationState.error ? (
+          <div className="p-4 md:p-5">
+            <ErrorBlock message={validationState.error} retry={validationState.reload} />
+          </div>
+        ) : (
+          <div className="grid lg:grid-cols-2">
+            {/* shortcut: both findings restate the API's `detail` text; reword them if V4 or V5 is run again */}
+            <Verdict
+              check={byCode.V5}
+              question="Semarang: are leads near permitted wells?"
+              finding="25% are, against 14% of similar new buildings. With 20 buildings that could be chance."
+            />
+            <Verdict
+              check={byCode.V4}
+              question="Arizona: do new buildings bring new wells?"
+              finding="1.38× as often as near existing buildings. The pass mark was 1.5×."
+            >
+              <dl>
+                {ARIZONA_ROWS.map((row) => (
+                  <div key={row.label} className="grid grid-cols-[60px_minmax(0,1fr)] gap-3 border-t border-line py-2">
+                    <dt className="font-semibold text-ink">{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Verdict>
+          </div>
+        )}
+        <div className="border-t border-line px-4 py-1 md:px-5">
+          <Link href="/methods#tests" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline">
+            All tests <ArrowRight size={17} />
+          </Link>
+        </div>
+      </section>
+
+      {!isInspector ? (
+        <section className={cn(PANEL, "mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 md:px-5")}>
+          <div>
+            <h2 className="text-[20px] font-semibold leading-6 text-ink">What the visits found</h2>
+            <p className="mt-1 flex items-center gap-2 text-[15px] leading-5 text-ink-2">
+              <Lock size={16} className="shrink-0 text-ink-3" /> Shown to inspectors only
+            </p>
+          </div>
+          <Button variant="primary" size="md" onClick={() => setRole("inspector")}>
+            Switch to inspector
+          </Button>
+        </section>
+      ) : (
+      <section className={cn(PANEL, "mt-5")}>
         <div className="px-4 pb-4 pt-5 md:px-5">
-          <SectionTitle>Hit rate per lead class</SectionTitle>
-          <p className="mt-1.5 max-w-[75ch] text-[15px] leading-[22px] text-ink-2">
-            A hit is an unregistered well found on a visit. Rates stay as a dash until a class
-            has at least one visit; they are never filled with a guess.
-          </p>
+          <SectionTitle>
+            <span className="inline-flex items-center gap-2">
+              What the visits found
+              <Tip label="Hit rate">
+                <Terms
+                  items={[
+                    ["Hit rate", "Unregistered wells found, divided by sites visited. A class with no visits shows a dash."],
+                    ["90% interval", "Where the true rate probably lies (Wilson). Wide while few sites are visited."],
+                  ]}
+                />
+              </Tip>
+            </span>
+          </SectionTitle>
           {isInspector && hitRateState.loading && !hitRateState.data && (
             <p role="status" className="mt-2 text-[14px] leading-5 text-ink-3">
               Loading field visits…
@@ -249,8 +283,7 @@ export default function LeadsValidationPage() {
           </tbody>
         </table>
 
-        <div className="grid gap-x-10 gap-y-6 border-t border-line px-4 py-5 md:px-5 lg:grid-cols-2">
-          <div>
+        <div className="border-t border-line px-4 py-5 md:px-5">
             <h3 className="text-[16px] font-semibold leading-6 text-ink">Visits so far</h3>
             <div className="mt-2 space-y-2">
               {rows.map((row) => {
@@ -275,194 +308,18 @@ export default function LeadsValidationPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[14px] leading-5 text-ink-3">
-              Visits start with the first field feedback. Until then every segment is “not
-              visited” and the hit rate stays a dash.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="text-[16px] font-semibold leading-6 text-ink">How to read a hit rate</h3>
-            <dl className="mt-1 text-[15px] leading-[22px] text-ink-2">
-              <div className="border-b border-line py-2.5">
-                <dt className="font-semibold text-ink">Hit rate: unregistered ÷ visited</dt>
-                <dd>A class with no visit has no rate. It stays a dash, never 0%.</dd>
-              </div>
-              <div className="py-2.5">
-                <dt className="font-semibold text-ink">Interval: 90% Wilson</dt>
-                <dd>Reported per lead class; wide while the sample is small.</dd>
-              </div>
-            </dl>
-          </div>
         </div>
       </section>
+      )}
 
-      <div className={cn(PANEL, "mt-5 grid lg:grid-cols-2")}>
-        <ResultNote
-          title="Validation in Semarang"
-          badges={
-            byCode.V5 && (
-              <Badge tone={checkTone(byCode.V5.result)} className="capitalize">
-                V5 {byCode.V5.result}
-              </Badge>
-            )
-          }
-        >
-          <p>
-            V5 asks whether leads sit on the official map&apos;s permitted wells (and Lo et al. 2022) more
-            often than size-matched new buildings. V6 is the field hit rate per class.
-          </p>
-          {byCode.V5?.detail && <p>{byCode.V5.detail}</p>}
-          <div className="flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-subtle">
-              <div
-                className="h-full bg-blue-700"
-                style={{ width: `${totalLeads ? Math.min(100, (100 * totalVisits) / totalLeads) : 0}%` }}
-              />
-            </div>
-            <span className="text-[14px] leading-5">
-              {isInspector
-                ? `${visitFigure(totalVisits)} visits for ${leadFigure(totalLeads)} leads`
-                : `${leadFigure(totalLeads)} leads`}
-            </span>
-          </div>
-          <div>
-            <Button size="md" icon={<FileSearch size={18} />} disabled aria-describedby="ppid-reason">
-              Request registry via PPID
-            </Button>
-            <p id="ppid-reason" className="mt-1.5 text-[14px] leading-5 text-ink-3">
-              Registry requests go through PPID outside this app; this build does not send them.
-            </p>
-          </div>
-        </ResultNote>
-
-        <ResultNote
-          title="Retro test where truth exists: Arizona"
-          badges={
-            <>
-              <Badge tone="blue">Pre-registered</Badge>
-              {byCode.V4 && (
-                <Badge tone={checkTone(byCode.V4.result)} className="capitalize">
-                  V4 {byCode.V4.status === "done" ? byCode.V4.result : byCode.V4.status}
-                </Badge>
-              )}
-            </>
-          }
-        >
-          <p>
-            Do new large buildings outside water-provider service areas get a new registered well
-            within 500 m in the same or next two years, more often than built-matched buildings?
-          </p>
-          {byCode.V4?.detail && <p>{byCode.V4.detail}</p>}
-          <dl>
-            {ARIZONA_ROWS.map((row) => (
-              <div key={row.label} className="grid grid-cols-[60px_minmax(0,1fr)] gap-3 border-t border-line py-2">
-                <dt className="font-semibold text-ink">{row.label}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </ResultNote>
-      </div>
-
-      <section className="mt-8">
-        <h2 className="text-[20px] font-semibold leading-6 text-ink">What is not a lead</h2>
-        <div className="mt-2 grid gap-x-10 gap-y-3 text-[15px] leading-[22px] text-ink-2 md:grid-cols-2">
-          <p>
-            Sites already self-supplied before 2022 are not new. Groundwater accounts
-            already cover them as declared volume.
-          </p>
-          <p>
-            The PDAM network map is not public. Until PDAM shares coverage per village,
-            filter 4 uses piped coverage per district (BPS 2024, Demak open-data portal 2025).
-          </p>
-        </div>
-      </section>
-
-      <section className={cn(PANEL, "mt-8")}>
-        <div className="px-4 pb-4 pt-5 md:px-5">
-          <SectionTitle
-            right={
-              <Link href="/methods" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-blue-700 hover:underline md:min-h-0">
-                Full methods <ArrowRight size={17} />
-              </Link>
-            }
-          >
-            Validation checks V1–V8
-          </SectionTitle>
-          <p className="mt-1.5 max-w-[75ch] text-[15px] leading-[22px] text-ink-2">
-            The pre-registered checks that decide whether the method holds. Pass marks are fixed
-            before the test runs.
-          </p>
-        </div>
-
-        {validationState.loading && !checks.length && (
-          <div className="px-4 pb-5 md:px-5">
-            <LoadingBlock label="Loading validation checks…" />
-          </div>
-        )}
-
-        {validationState.error && (
-          <div className="px-4 pb-5 md:px-5">
-            <ErrorBlock message={validationState.error} retry={validationState.reload} />
-          </div>
-        )}
-
-        {checks.length > 0 && (
-          <table className="w-full text-[15px] leading-[22px] max-md:block">
-            <thead className="max-md:sr-only">
-              <tr className="border-t border-line text-left text-[14px] leading-5 text-ink-3 [&>th]:py-2.5 [&>th]:pr-4 [&>th]:font-semibold">
-                <th scope="col" className="pl-5">Code</th>
-                <th scope="col">Check</th>
-                <th scope="col">Module</th>
-                <th scope="col">Pass mark</th>
-                <th scope="col">Status</th>
-                <th scope="col">Result</th>
-              </tr>
-            </thead>
-            <tbody className="max-md:block">
-              {checks.map((check) => (
-                <tr
-                  key={check.code}
-                  className="border-t border-line align-top max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4 md:[&>*]:py-3 md:[&>*]:pr-4 md:[&>:last-child]:pr-5"
-                >
-                  <td className="md:pl-5">
-                    <CodeTag>{check.code}</CodeTag>
-                  </td>
-                  <th scope="row" className="text-left font-semibold text-ink max-md:text-[16px] md:w-[170px]">
-                    {check.name}
-                  </th>
-                  <td>
-                    <CodeTag>
-                      <span className="mr-1 md:hidden">Module</span>
-                      {check.module}
-                    </CodeTag>
-                  </td>
-                  <td className="text-ink-2 max-md:order-last max-md:col-span-3">
-                    <span className="md:hidden">Pass mark: </span>
-                    {check.pass_mark}
-                    {check.detail && <span className="mt-1.5 block text-ink">{check.detail}</span>}
-                  </td>
-                  {[check.status, check.result].map((value, index) => (
-                    <td key={index} className="max-md:flex max-md:items-center max-md:gap-1.5 max-md:nth-last-2:col-span-2">
-                      <span className="text-[14px] text-ink-3 md:hidden">{index ? "Result" : "Status"}</span>
-                      <Badge tone={checkTone(value)} className="capitalize">
-                        {value}
-                      </Badge>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {!validationState.loading && !validationState.error && checks.length === 0 && (
-          <p className="border-t border-line px-4 py-8 text-[15px] text-ink-3 md:px-5">
-            The backend returned no validation checks.
-          </p>
-        )}
-      </section>
+      <Fold title="What is not a lead" className="mt-6">
+        <p>Sites that already had their own supply before 2022. The accounts cover them as declared volume.</p>
+        <p>
+          The PDAM network map is not public. Until PDAM shares coverage per village, the piped-water filter uses
+          coverage per
+          district (BPS 2024, Demak open-data portal 2025).
+        </p>
+      </Fold>
     </div>
   );
 }

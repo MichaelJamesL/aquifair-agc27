@@ -14,7 +14,7 @@ const VIEWS = [
 export function PipesNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Pipes views" className="mt-3 flex max-w-[360px] rounded-md border border-line-strong">
+    <nav data-tour="views" aria-label="Pipes views" className="mt-3 flex max-w-[360px] rounded-md border border-line-strong">
       {VIEWS.map(([href, label]) => (
         <Link
           key={href}

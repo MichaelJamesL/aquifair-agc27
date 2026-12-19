@@ -1,64 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { AlertTriangle, ArrowRight, RotateCcw, X } from "lucide-react";
 import type { PipePriority } from "@/lib/api";
 import { api } from "@/lib/api";
 import { mm3, num } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { Fold, LabelBadge, Terms, Tip } from "@/components/neraca/help";
 import { MapWorkspace } from "@/components/neraca/map-workspace";
 import { PipesNav } from "@/components/neraca/pipes-nav";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import {
-  Badge,
   EmptyState,
   ErrorBlock,
   InfoNote,
-  LabelBadge,
   LoadingBlock,
   RangeBar,
   cn,
 } from "@/components/neraca/ui";
 
-type LayerKey = "priority" | "demand4" | "demand16" | "clay" | "supply";
+type LayerKey = "priority" | "demand4" | "clay" | "supply";
 
-const LAYERS: {
-  key: LayerKey;
-  label: string;
-  sub: string;
-  badge?: "lead" | "validated" | "measured";
-}[] = [
-  { key: "priority", label: "Priority score", sub: "Weighted ranking per 4 km block" },
-  {
-    key: "demand4",
-    label: "Unserved demand · 4 km",
-    sub: "Households beyond PDAM + self-supplied business",
-    badge: "lead",
-  },
-  {
-    key: "demand16",
-    label: "Unserved demand · 16 km",
-    sub: "Split checked against the city total",
-    badge: "validated",
-  },
-  {
-    key: "clay",
-    label: "Soft-clay thickness",
-    sub: "Damage potential, metres",
-    badge: "measured",
-  },
-  { key: "supply", label: "New and planned supply", sub: "SPAM service districts" },
+const LAYERS: { key: LayerKey; label: string; evidence: ComponentProps<typeof LabelBadge>["label"] }[] = [
+  { key: "priority", label: "Priority score", evidence: "SCENARIO" },
+  { key: "demand4", label: "Groundwater demand", evidence: "UNVALIDATED" },
+  { key: "clay", label: "Soft-clay thickness", evidence: "CALCULATED" },
+  { key: "supply", label: "New piped supply", evidence: "CALCULATED" },
 ];
 
 const WEIGHT_KEYS = ["demand", "damage", "supply"] as const;
 type WeightKey = (typeof WEIGHT_KEYS)[number];
 
 const WEIGHT_LABELS: Record<WeightKey, string> = {
-  demand: "Unserved groundwater demand",
-  damage: "Soft-clay thickness",
-  supply: "Not yet on new supply",
+  demand: "Groundwater demand",
+  damage: "Soft clay",
+  supply: "No new pipes yet",
 };
 
 const DEFAULT_WEIGHTS: Record<WeightKey, number> = {
@@ -73,7 +51,7 @@ const BOUNDS: [[number, number], [number, number]] = [
   [110.6, -6.9],
 ];
 
-const LAYER_VALUE: Record<Exclude<LayerKey, "demand16">, { get: (item: PipePriority) => number; unit: string; digits: number }> = {
+const LAYER_VALUE: Record<LayerKey, { get: (item: PipePriority) => number; unit: string; digits: number }> = {
   priority: { get: (item) => item.score, unit: "score", digits: 2 },
   demand4: { get: (item) => item.cell.demand_m3_yr / 1e6, unit: "Mm³/yr", digits: 1 },
   clay: { get: (item) => item.cell.clay_m, unit: "m clay", digits: 0 },
@@ -81,24 +59,24 @@ const LAYER_VALUE: Record<Exclude<LayerKey, "demand16">, { get: (item: PipePrior
 };
 
 /** What one 4 km block holds; shared by the hover tooltip and the pinned card. */
-function BlockDetail({ item, rank, of }: { item: PipePriority; rank: number; of: number }) {
+function BlockDetail({ item, rank, of, pinned }: { item: PipePriority; rank: number; of: number; pinned?: boolean }) {
   const cell = item.cell;
   const range =
     cell.demand_low_m3_yr != null && cell.demand_high_m3_yr != null
       ? ` (${mm3(cell.demand_low_m3_yr, 1)}–${mm3(cell.demand_high_m3_yr, 1)})`
       : "";
   const rows = [
-    ["Score", num(item.score, 2)],
+    ["Priority score", num(item.score, 2)],
     ["Groundwater demand", `${mm3(cell.demand_m3_yr, 1)}${range} Mm³/yr`],
-    ["Soft clay", `${num(cell.clay_m)} m mean thickness`],
-    ["Sinking", cell.sinking_mm_yr == null ? "no radar median" : `${num(cell.sinking_mm_yr)} mm/yr`],
+    ["Soft clay", `${num(cell.clay_m)} m thick`],
+    ["Sinking", cell.sinking_mm_yr == null ? "no radar reading" : `${num(cell.sinking_mm_yr)} mm/yr`],
     ["New SPAM supply", cell.supply_m3_yr > 0 ? `${mm3(cell.supply_m3_yr, 1)} Mm³/yr` : "none"],
   ];
   return (
     <div>
       <p className="text-[16px] font-semibold leading-[21px] text-ink">{cell.districts.join(", ") || cell.id}</p>
       <p className="mt-0.5 text-[13px] leading-[18px] text-ink-3">
-        Block {rank} of {of} · {cell.id}
+        Rank {rank} of {of}
       </p>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[14px] leading-5">
         {rows.map(([term, value]) => (
@@ -108,17 +86,16 @@ function BlockDetail({ item, rank, of }: { item: PipePriority; rank: number; of:
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[13px] leading-[18px] text-ink-3">
-        Factor values 0–1 across the blocks: demand {num(item.demand_share, 2)}, clay {num(item.damage_share, 2)},
-        not yet on supply {num(item.supply_share, 2)}.
-      </p>
+      {pinned && (
+        <Fold title="How it scores" className="-mb-3 mt-2">
+          <p>
+            Each factor runs from 0 to 1 across the blocks: demand {num(item.demand_share, 2)}, clay{" "}
+            {num(item.damage_share, 2)}, no new pipes {num(item.supply_share, 2)}. Your weights add them up.
+          </p>
+        </Fold>
+      )}
     </div>
   );
-}
-
-function LayerBadge({ tone }: { tone: "lead" | "validated" | "measured" }) {
-  if (tone === "lead") return <Badge tone="amber">Lead</Badge>;
-  return <LabelBadge label={tone === "validated" ? "TESTED" : "MEASURED"} />;
 }
 
 export default function PipesPage() {
@@ -156,7 +133,7 @@ export default function PipesPage() {
     if (selected && window.matchMedia("(width >= 48rem)").matches)
       document.getElementById(`block-${selected}`)?.scrollIntoView({ block: "nearest" });
   }, [selected]);
-  const shown = LAYER_VALUE[layer === "demand16" ? "demand4" : layer];
+  const shown = LAYER_VALUE[layer];
   const values = items.map(shown.get);
   const low = Math.min(...values);
   const high = Math.max(...values);
@@ -221,7 +198,7 @@ export default function PipesPage() {
     [items, shown, low, high, selected],
   );
   const spam = spamState.data;
-  const total = weights.demand + weights.damage + weights.supply;
+  const untouched = WEIGHT_KEYS.every((key) => weights[key] === DEFAULT_WEIGHTS[key]);
 
   const setWeight = (key: WeightKey, raw: number) => {
     const value = Math.max(0, Math.min(100, Math.round(raw)));
@@ -249,12 +226,23 @@ export default function PipesPage() {
   };
   // a tap also fires mousemove: without a pointer that hovers, the tooltip would cover the map next to the pinned card
   const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
-  const layerLabel = LAYERS.find((item) => item.key === layer)?.label;
+  const shownLayer = LAYERS.find((item) => item.key === layer) ?? LAYERS[0];
 
   const controls = (
     <>
       <fieldset>
-        <legend className="text-[15px] font-semibold text-ink">Weights</legend>
+        <legend className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          What matters most
+          <Tip label="Weights">
+            <Terms
+              items={[
+                ["Groundwater demand", "Water pumped by homes and businesses that piped water could replace."],
+                ["Soft clay", "The thicker the clay, the more the ground can sink."],
+                ["No new pipes yet", "Favours blocks the West Semarang water project (SPAM) does not reach."],
+              ]}
+            />
+          </Tip>
+        </legend>
         <div className="mt-2">
           {WEIGHT_KEYS.map((key) => (
             <div key={key} className="pb-1">
@@ -278,9 +266,9 @@ export default function PipesPage() {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className={cn("flex items-center justify-between gap-3", untouched && "hidden")}>
           <p className="text-[14px] leading-5 text-ink-3" role="status">
-            {priorityState.loading && priority ? "Re-ranking…" : `Weights sum to ${total}%.`}
+            {priorityState.loading && priority ? "Re-ranking…" : ""}
           </p>
           <button
             type="button"
@@ -297,54 +285,34 @@ export default function PipesPage() {
         <legend className="text-[15px] font-semibold text-ink">Map shows</legend>
         <div className="mt-1">
           {LAYERS.map((item) => (
-            <label key={item.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2 xl:py-1.5">
+            <label key={item.key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-medium leading-5 text-ink xl:min-h-9">
               <input
                 type="radio"
                 name="map-layer"
                 checked={layer === item.key}
                 onChange={() => setLayer(item.key)}
-                className="mt-0.5 size-[18px] shrink-0 accent-blue-700"
+                className="size-[18px] shrink-0 accent-blue-700"
               />
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-medium leading-[22px] text-ink">
-                  {item.label}
-                  {item.badge && <LayerBadge tone={item.badge} />}
-                </span>
-                <span className="block text-[14px] leading-5 text-ink-3">{item.sub}</span>
-              </span>
+              {item.label}
             </label>
           ))}
         </div>
-        <p className="mt-1 text-[14px] leading-5 text-ink-3">
-          Each layer colours the same 22 blocks. The 16 km validated split exists for one cell
-          only (west and central Semarang), so it is quoted, not mapped.
-        </p>
       </fieldset>
 
-      <div className="border-t border-line pt-4 text-[14px] leading-5">
-        <h2 className="text-[15px] font-semibold text-ink">{spam?.name ?? "West Semarang SPAM"}</h2>
-        <p className="mt-1 text-ink-2">
-          Since Jan 2024 ·{" "}
-          {spam?.uptake_lps_2024_01 == null ? "605 L/s" : `${num(spam.uptake_lps_2024_01)} L/s`}
-          {" · "}
-          {spam?.connections_actual_2024_09 == null
-            ? "47,261 connections by Sep 2024"
-            : `${num(spam.connections_actual_2024_09)} connections by Sep 2024`}
+      <Fold title="About this data" className="mt-auto">
+        <p>
+          22 blocks of 4 km, the grid of our demand model. Demand is homes beyond the PDAM network plus business on its own
+          wells. It is not validated per block. Only the total for west and central Semarang is: 27.9–54.7 Mm³, most likely
+          43.8.
         </p>
-        <p className="mt-2 text-ink-3">
-          Its supply is spread over West Semarang, Tugu and Ngaliyan by area (dashed amber blocks), because
-          the service map is not public.
+        <p>
+          New supply: {spam?.name ?? "West Semarang SPAM"}, since January 2024,{" "}
+          {spam?.uptake_lps_2024_01 == null ? "605" : num(spam.uptake_lps_2024_01)} L/s and{" "}
+          {spam?.connections_actual_2024_09 == null ? "47,261" : num(spam.connections_actual_2024_09)} connections by
+          September 2024. Its service map is not public, so the supply is spread by area over West Semarang, Tugu and
+          Ngaliyan.
         </p>
-        <p className="mt-2 text-ink-2">
-          Validated 16 km cell (west and central Semarang):{" "}
-          <span className="font-semibold text-ink">27.9 / 43.8 / 54.7 Mm³</span> (P10/P50/P90)
-        </p>
-      </div>
-
-      <p className="mt-auto text-[13px] leading-[18px] text-ink-3">
-        22 blocks of 4 km, the grid of the demand model. Demand: AquiFair demand model (4 km Lead, 16 km
-        Validated). Clay: soft-clay thickness layer. Supply: West Semarang SPAM service districts.
-      </p>
+      </Fold>
     </>
   );
 
@@ -367,18 +335,15 @@ export default function PipesPage() {
       >
         <X size={20} />
       </button>
-      <BlockDetail item={items[selectedIndex]} rank={selectedIndex + 1} of={items.length} />
+      <BlockDetail pinned item={items[selectedIndex]} rank={selectedIndex + 1} of={items.length} />
     </section>
   ) : null;
 
   const legend = (
     <div className="md:rounded-lg md:bg-surface md:p-3.5 md:shadow-pop">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[15px] font-semibold leading-5 text-ink">
-          {layerLabel}
-          {layer === "demand16" ? " (not per block; shown: 4 km demand)" : ""}
-        </p>
-        {layer === "priority" && <LabelBadge label="SCENARIO" />}
+        <p className="text-[15px] font-semibold leading-5 text-ink">{shownLayer.label}</p>
+        <LabelBadge label={shownLayer.evidence} />
       </div>
       <div className="mt-2 flex border border-line-strong">
         {BLUE_RAMP.map((colour) => (
@@ -392,11 +357,10 @@ export default function PipesPage() {
       </div>
       <p className="mt-2 flex items-center gap-2 text-[14px] leading-5 text-ink-2">
         <span className="size-3.5 shrink-0 border-2 border-dashed border-amber-600" />
-        Served by new SPAM
+        Gets new piped water
       </p>
       <p className="mt-1 text-[14px] leading-5 text-ink-3">
-        <span className="pointer-coarse:hidden">Hover a block for its numbers; click to pin them.</span>
-        <span className="hidden pointer-coarse:inline">Tap a block for its numbers.</span>
+        Pick a block to see its numbers
       </p>
     </div>
   );
@@ -404,7 +368,7 @@ export default function PipesPage() {
   return (
     <MapWorkspace
       title="Pipes instead of pumps"
-      intro="Where piped surface water would replace the most groundwater, weighted by how much damage sinking does there."
+      intro="Where piped water would spare the most groundwater on the softest ground."
       nav={<PipesNav />}
       controlsLabel="Weights and layers"
       controls={controls}
@@ -432,10 +396,7 @@ export default function PipesPage() {
           <LabelBadge label="SCENARIO" />
         </div>
         <p className="mt-1 text-[15px] leading-5 text-ink-2">
-          4 km blocks ranked by your weights. The score is a planning priority.
-        </p>
-        <p className="mt-1 text-[14px] leading-5 text-ink-3">
-          A planning priority from your weights, not a prediction: ranking inside a city failed validation (file 12).
+          Ranked by your weights. Do not read it as a prediction: ranking inside a city failed our validation.
         </p>
         <p aria-hidden className="mt-3 flex justify-between text-[14px] font-semibold leading-5 text-ink-3">
           <span>Block</span>
@@ -443,7 +404,7 @@ export default function PipesPage() {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
+      <div className="relative min-h-0 flex-1 px-4 md:overflow-y-auto md:px-5">
         {priorityState.loading && !priority ? (
           <div className="py-4">
             <LoadingBlock label="Ranking cells…" />
@@ -475,7 +436,7 @@ export default function PipesPage() {
                     {num(item.score, 2)}
                   </span>
                   <span className="col-span-2 col-start-2 mt-0.5 text-[14px] leading-5 text-ink-2">
-                    demand {mm3(item.cell.demand_m3_yr, 1)} · clay {num(item.cell.clay_m)} m
+                    {mm3(item.cell.demand_m3_yr, 1)} Mm³/yr demand · {num(item.cell.clay_m)} m clay
                   </span>
                   <RangeBar low={item.score} high={item.score} ceiling={1} tone="blue" className="col-span-2 col-start-2 mt-1.5" />
                 </button>
@@ -485,7 +446,7 @@ export default function PipesPage() {
         ) : (
           <div className="py-4">
             <EmptyState title="No pipe-priority ranking yet" icon={<AlertTriangle size={24} />}>
-              {unavailableReason ?? "The backend returned no ranking cells. Nothing is ranked or invented."}
+              {unavailableReason ?? "The server returned no blocks to rank."}
               <p className="mt-3 text-[14px] text-ink-3">
                 requested: {weights.demand}% demand · {weights.damage}% clay · {weights.supply}% supply
               </p>
@@ -494,12 +455,9 @@ export default function PipesPage() {
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-2 md:px-5">
-        <p className="text-[13px] leading-[18px] text-ink-3">
-          Demand in Mm³/yr (4 km, not validated at this scale). Clay: mean thickness, m.
-        </p>
+      <div className="border-t border-line px-4 py-2 md:px-5">
         <Link href="/pipes/spam" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-blue-700 hover:underline">
-          SPAM test <ArrowRight size={17} />
+          Did new pipes slow the sinking? <ArrowRight size={17} />
         </Link>
       </div>
     </MapWorkspace>

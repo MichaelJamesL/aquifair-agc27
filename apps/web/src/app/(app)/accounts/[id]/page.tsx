@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Download, Landmark } from "lucide-react";
+import { ArrowLeft, ChevronDown, Download, Landmark } from "lucide-react";
 import type { Account, AccountYear, TariffTable } from "@/lib/api";
 import { api } from "@/lib/api";
 import { billionRupiah, mm3, num, rangeMm3, rangeText } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { Fold, LabelBadge, Terms, Tip } from "@/components/neraca/help";
 import { RouteLine } from "@/components/neraca/route-line";
 import {
   Badge,
@@ -15,12 +16,11 @@ import {
   Card,
   CodeTag,
   ErrorBlock,
-  InfoNote,
-  LabelBadge,
   LoadingBlock,
   RangeBar,
   SectionTitle,
   cn,
+  checkText,
   checkTone,
 } from "@/components/neraca/ui";
 
@@ -38,7 +38,7 @@ const HAB: Record<string, number> = { A: 2561, B: 2795, C: 2824 };
 const PDAM_DISTRIBUTED = 51.66;
 const PDAM_SALES = [
   { label: "Households", value: 41.63 },
-  { label: "Niaga (business)", value: 4.35 },
+  { label: "Business", value: 4.35 },
   { label: "Industry", value: 0.22 },
 ];
 
@@ -195,9 +195,9 @@ export default function AccountDetailPage() {
 
   const checkParts = [
     {
-      label: `Tax realised, ${billing?.year ?? account.year}`,
+      label: `Tax collected, ${billing?.year ?? account.year}`,
       value: billing?.realised_tax.value == null ? "—" : `Rp ${num(billing.realised_tax.value / 1e9, 2)} bn`,
-      sub: billing?.realised_tax.source_ids.join(", ") || "APBD realisation not obtained",
+      sub: billing?.realised_tax.value == null ? "not published" : "city accounts",
     },
     {
       op: "÷",
@@ -207,21 +207,19 @@ export default function AccountDetailPage() {
     },
     {
       op: "=",
-      label: "Implied tax",
-      value: billing?.implied_tax_per_m3.value == null ? "—" : `Rp ${num(billing.implied_tax_per_m3.value)}/m³`,
-      sub: `band ${billing ? rangeText(billing.expected_band, 0) : "—"} Rp/m³`,
+      label: "Tax per m³ collected",
+      value: billing?.implied_tax_per_m3.value == null ? "—" : `Rp ${num(billing.implied_tax_per_m3.value)}`,
+      sub: `official band: ${billing ? rangeText(billing.expected_band, 0) : "—"}`,
     },
   ];
   const worth = [
     {
-      label: "Tax per 1 Mm³ undeclared business use",
+      label: "Tax on each undeclared 1 Mm³",
       // tax_per_m3 is Rp per m³; the row is per 1 Mm³
       value: `Rp ${billionRupiah(account.tax_per_m3.low === null ? null : account.tax_per_m3.low * 1_000_000)}–${billionRupiah(account.tax_per_m3.high === null ? null : account.tax_per_m3.high * 1_000_000)}`,
     },
-    { label: "Taxable gap, range", value: `${rangeMm3(account.gap, 1)} Mm³` },
-    { label: "Tax gap, range", value: gapTax ? `${gapTaxText}/yr` : "—", gap: true },
     {
-      label: "Declared tax base",
+      label: "Tax base already declared",
       value: `Rp ${billionRupiah(account.declared_tax_base.low)}–${billionRupiah(account.declared_tax_base.high)}`,
     },
   ];
@@ -233,14 +231,13 @@ export default function AccountDetailPage() {
         {worth.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
             <dt className="text-ink-2">{row.label}</dt>
-            <dd className={cn("shrink-0 text-right font-semibold", row.gap ? "text-gap-ink" : "text-ink")}>{row.value}</dd>
+            <dd className={"shrink-0 text-right font-semibold text-ink"}>{row.value}</dd>
           </div>
         ))}
       </dl>
-      <InfoNote tone="amber" icon={<AlertTriangle size={18} />} className="mt-2">
-        Household exemption is from a secondary source. Check the UU 1/2022 article before leaving households out of
-        the rupiah figure.
-      </InfoNote>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] leading-5 text-ink-2">
+        <LabelBadge label="WEAK" /> Household wells counted as tax-exempt
+      </div>
     </Card>
   );
 
@@ -262,11 +259,7 @@ export default function AccountDetailPage() {
             <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">{account.region.name}</h1>
             <CodeTag>Area {account.region.wilayah}</CodeTag>
           </div>
-          <p className="mt-1 max-w-[70ch] text-pretty text-[16px] leading-6 text-ink-2">
-            Groundwater account for {account.year}. Declared abstraction from the ESDM office, estimated use from{" "}
-            {model ? "a regency model that is not validated" : "the validated 16 km split"}, priced with Central Java
-            Governor Regulation 7/2025.
-          </p>
+          <p className="mt-1 text-[16px] leading-6 text-ink-2">Groundwater account, {account.year}</p>
         </div>
         <div className="no-print flex shrink-0 flex-wrap gap-2">
           <Link
@@ -282,12 +275,8 @@ export default function AccountDetailPage() {
       </div>
 
       {/* print-color-adjust keeps the navy ground, or the white figures vanish on paper */}
-      <section className="mt-6 rounded-xl bg-navy-900 p-4 text-white [print-color-adjust:exact] md:p-7">
+      <section data-tour="line" className="mt-6 rounded-xl bg-navy-900 p-4 text-white [print-color-adjust:exact] md:p-7">
         <h2 className="text-[20px] font-semibold leading-6">Declared vs estimated</h2>
-        <p className="mt-1 max-w-[75ch] text-[15px] leading-[22px] text-blue-100">
-          The line puts the declared volume against the {model ? "modelled" : "validated"} estimate. The gap is the
-          difference after exempt household wells and public supply wells are removed.
-        </p>
 
         {/* Declared is labelled above the line and the estimate below it, so close stops cannot collide.
             mx-3 matches the line's end padding; the inner negative margins line the text up with the stop's edge. */}
@@ -298,10 +287,12 @@ export default function AccountDetailPage() {
             style={declaredLate ? { marginRight: `${100 - at(declared ?? 0)}%` } : { marginLeft: `${at(declared ?? 0)}%` }}
           >
             <div className="-mx-2 md:-mx-3">
-              <p className={cn(STOP_NAME, declaredLate && "justify-end")}>
-                Declared {account.year} <LabelBadge label={account.declared.label} />
-              </p>
-              <p className="text-[14px] leading-5 text-blue-100">ESDM records</p>
+              <div className={cn(STOP_NAME, declaredLate && "justify-end")}>
+                Declared {account.year}
+                <span data-tour="evidence" className="flex">
+                  <LabelBadge label={account.declared.label} />
+                </span>
+              </div>
               <p className={cn(STOP_FIGURE, "mt-1")}>
                 {declared == null ? "—" : mm3(declared, 2)} <span className={STOP_UNIT}>Mm³</span>
               </p>
@@ -345,12 +336,10 @@ export default function AccountDetailPage() {
                   </span>
                 </p>
               )}
-              <p className={cn(STOP_NAME, "mt-1")}>
-                {model ? "Estimated use · model" : "Estimated use · validated"} <LabelBadge label={account.estimate.label} />
-              </p>
-              <p className="mt-0.5 text-[14px] leading-5 text-blue-100">
-                {model ? "households + business, not validated" : "16 km split, P10–P90"}
-              </p>
+              <div className={cn(STOP_NAME, "mt-1")}>
+                Estimated use <LabelBadge label={model ? "UNVALIDATED" : account.estimate.label} />
+              </div>
+              {!model && <p className="mt-0.5 text-[14px] leading-5 text-blue-100">80% range</p>}
             </div>
           </div>
         </div>
@@ -364,10 +353,10 @@ export default function AccountDetailPage() {
               sub:
                 model && account.gap.high === 0
                   ? "none visible: declared is above the model"
-                  : "estimated minus exempt and declared",
+                  : "estimated, minus exempt and declared",
               tag: account.gap.label,
             },
-            { label: "Tax gap", value: gapTaxText, unit: "per year", sub: "midpoint gap × tax band", tag: "CALCULATED" as const },
+            { label: "Tax gap", value: gapTaxText, unit: "per year", sub: "middle of the gap × low to high tax rate", tag: "CALCULATED" as const },
           ].map((item) => (
             <div key={item.label}>
               <dt className="flex items-center gap-2.5 text-[15px] font-medium leading-6 text-blue-100">
@@ -382,45 +371,28 @@ export default function AccountDetailPage() {
         </dl>
       </section>
 
-      {model && (
-        <details className="group mt-2 text-[14px] leading-[21px] text-ink-2">
-          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-[15px] font-semibold text-blue-700 hover:underline">
-            <span className="group-open:hidden">How the model gets these figures</span>
-            <span className="hidden group-open:inline">Hide the model notes</span>
-          </summary>
-          <div className="grid gap-x-8 gap-y-3 pb-2 lg:grid-cols-2">
-            <p>{account.estimate.note}</p>
-            <p>{account.gap.note}</p>
-          </div>
-        </details>
-      )}
-
-      <div className={cn("grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]", model ? "mt-3" : "mt-5")}>
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-5">
           {semarang && (
             <Card>
               <SectionTitle>Where the gap comes from</SectionTitle>
-              <p className="mt-2 max-w-[70ch] text-ink-2">
-                The app never prints one “lost revenue” number. The gap mixes three things, each with its own evidence.
-              </p>
-              <ul className="mt-3 divide-y divide-line">
+              <div className="mt-2 divide-y divide-line">
                 {GAP_PARTS.map((item) => (
-                  <li key={item.title} className="py-3.5 last:pb-0">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <h3 className="text-[16px] font-semibold leading-6 text-ink">{item.title}</h3>
-                      <Badge tone={item.taxable ? "gap" : "gray"}>
-                        {item.taxable ? "Taxable" : "Not tax"}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 max-w-[70ch] text-ink-2">{item.body}</p>
-                  </li>
+                  <details key={item.title} className="group/part">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-2 text-[16px] font-semibold leading-6 text-ink hover:text-blue-700 [&::-webkit-details-marker]:hidden">
+                      <span className="flex-1">{item.title}</span>
+                      <Badge tone={item.taxable ? "gap" : "gray"}>{item.taxable ? "Taxable" : "Not tax"}</Badge>
+                      <ChevronDown size={18} aria-hidden className="shrink-0 text-ink-3 transition-transform group-open/part:rotate-180" />
+                    </summary>
+                    <p className="max-w-[70ch] pb-3.5 text-ink-2">{item.body}</p>
+                  </details>
                 ))}
-              </ul>
+              </div>
             </Card>
           )}
 
           <Card>
-            <SectionTitle>Registered abstraction, {account.region.name} (Mm³)</SectionTitle>
+            <SectionTitle>Water declared each year, Mm³</SectionTitle>
             <dl className="mt-4 space-y-2">
               {history.map((point) => (
                 <div key={point.label} className={cn("grid items-center gap-x-3", semarang ? "grid-cols-[62px_minmax(0,1fr)_88px]" : "grid-cols-[40px_minmax(0,1fr)_44px]")}>
@@ -435,28 +407,28 @@ export default function AccountDetailPage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-4 text-[14px] leading-5 text-ink-3">
-              {semarang
-                ? "Year-to-year swings show the declared series is itself noisy. Semarang City Bylaw 2024 for 2003–19; ESDM open data 2020–23."
-                : "ESDM open data 2020–23. Years with no declared volume are left out."}
-            </p>
           </Card>
 
           <Card>
             <SectionTitle
               right={
                 <Badge tone={checkTone(billing?.check.result)}>
-                  {billing?.check.status === "done" ? `V1 ${billing.check.result}` : "Waiting for data"}
+                  {billing?.check.status === "done" ? checkText(billing.check.result) : "Waiting for data"}
                 </Badge>
               }
             >
-              First check: is billing leaking?
+              <span className="inline-flex items-center gap-2">
+                Is billing leaking?
+                <Tip label="Billing check">
+                  Tax collected divided by declared volume gives the rupiah paid per m³. Far below the official band
+                  would mean
+                  the leak is in billing, before any undeclared well is counted.
+                </Tip>
+              </span>
             </SectionTitle>
-            <p className="mt-2 max-w-[70ch] text-ink-2">
-              Realised groundwater tax divided by declared volume gives the rupiah actually collected per m³. If it sits
-              far below the price table, metering or billing leaks before any unregistered well is counted. No satellite
-              data needed.
-            </p>
+            {billing?.check.result === "pass" && (
+              <p className="mt-2 text-ink-2">No. The tax collected per m³ matches the official rate.</p>
+            )}
             <div className="mt-5 flex flex-col gap-4 md:flex-row md:gap-5">
               {checkParts.map((part) => (
                 <div key={part.label} className="flex gap-3 md:gap-5">
@@ -470,7 +442,8 @@ export default function AccountDetailPage() {
               ))}
             </div>
             {billing && billing.history.length > 0 && (
-              <table className="mt-5 w-full text-[14px] leading-5 max-md:block">
+              <Fold title="Every tested year" className="mt-5">
+              <table className="w-full text-[14px] leading-5 max-md:block">
                 <thead className="max-md:hidden">
                   <tr className="border-b border-line-strong text-left align-bottom text-ink-3">
                     <th className="py-2 pr-4 font-semibold">Year</th>
@@ -505,8 +478,8 @@ export default function AccountDetailPage() {
                   ))}
                 </tbody>
               </table>
+              </Fold>
             )}
-            {billing?.note && <p className="mt-4 text-[14px] leading-5 text-ink-3">{billing.note}</p>}
           </Card>
 
           {/* the model page has fewer cards on the left, so this one balances the columns */}
@@ -515,11 +488,20 @@ export default function AccountDetailPage() {
 
         <div className="min-w-0 space-y-5">
           <Card>
-            <SectionTitle right={<CodeTag>Governor Regulation 7/2025</CodeTag>}>Groundwater price (NPA)</SectionTitle>
-            <p className="mt-2 text-ink-2">
-              Price area {account.region.wilayah}, good quality, alternative source exists (table 3a). NPA = HAB × BAT,
-              HAB Rp {num(HAB[account.region.wilayah], 0)} per m³.
-            </p>
+            <SectionTitle>
+              <span className="inline-flex items-center gap-2">
+                Official price of groundwater
+                <Tip label="Groundwater price">
+                  <Terms
+                    items={[
+                      ["NPA, the taxable value", `Base price (HAB, Rp ${num(HAB[account.region.wilayah], 0)} per m³ in area ${account.region.wilayah}) × a weight (BAT) for the business group and volume.`],
+                      ["Which table", "Good quality water, alternative source available (table 3a). Five volume tiers; the first and last are shown."],
+                    ]}
+                  />
+                </Tip>
+              </span>
+            </SectionTitle>
+            <p className="mt-1 text-[14px] leading-5 text-ink-3">Rp per m³, price area {account.region.wilayah}</p>
             {table ? (
               <PriceTable table={table} />
             ) : tariffsState.error ? (
@@ -529,10 +511,6 @@ export default function AccountDetailPage() {
             ) : (
               <p className="py-6 text-ink-3">Loading price table…</p>
             )}
-            <p className="mt-3 text-[14px] leading-5 text-ink-3">
-              Rp per m³. Five volume tiers; only the first and last are shown. The price area C annex prints its P column
-              with an apparent typo, so the NPA column is used as printed.
-            </p>
           </Card>
 
           {semarang && (
@@ -540,10 +518,10 @@ export default function AccountDetailPage() {
               <SectionTitle>Who pumps</SectionTitle>
               <p className="mt-2 text-ink-2">
                 <span className="mr-1.5 text-[28px] font-semibold leading-9 text-ink">96%</span>
-                of registered abstraction is industrial
+of declared groundwater is industrial
               </p>
               <p className="mt-3 font-medium text-ink">
-                PDAM sales by user group, 2022 (of {PDAM_DISTRIBUTED} Mm³ distributed)
+                Piped water sold by the utility, 2022, Mm³
               </p>
               <dl className="mt-2 space-y-2">
                 {PDAM_SALES.map((item) => (
@@ -556,27 +534,47 @@ export default function AccountDetailPage() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 text-[14px] leading-5 text-ink-3">
-                Industry runs almost entirely on its own wells. PDAM covers 62% of domestic demand and itself takes about
-                19% of its supply from deep groundwater.
-              </p>
             </Card>
           )}
 
           {!model && worthCard}
 
-          <section className="px-1">
-            <h2 className="text-[17px] font-semibold leading-6 text-ink">What this page does not say</h2>
-            <p className="mt-1 text-ink-2">
-              The gap is a range, not a finding.{" "}
-              {model
-                ? "This regency or city has no validated estimate: the regency model scales Semarang City's industrial rate by mapped industrial land, and moving models between places has been off by 5–27× elsewhere."
-                : "The estimate is validated only at 16 km; it does not identify individual wells."}{" "}
-              The declared series is itself noisy.
-            </p>
-          </section>
         </div>
+      </div>
+
+      <div className="mt-5 rounded-xl border border-line bg-surface px-4 md:px-5">
+        <Fold title="About this data" className="border-t-0">
+          <div className="grid gap-x-8 gap-y-3 [&>p]:max-w-[70ch] lg:grid-cols-2">
+            <p>
+              The gap is an estimate, so it is shown as a range.{" "}
+              {model
+                ? "This area has no validated estimate: the regency model scales Semarang City's industrial rate by mapped industrial land, and moving models between places has been off by 5–27× elsewhere."
+                : "The estimate is validated only at 16 km, so it cannot point to single wells."}
+            </p>
+            {account.estimate.note && <p>Estimate: {account.estimate.note}</p>}
+            {account.gap.note && <p>Gap: {account.gap.note}</p>}
+            <p>
+              {semarang
+                ? "Declared: Semarang City Bylaw 2024 for 2003–19, ESDM open data 2020–23. Year-to-year swings show the series is itself noisy."
+                : "Declared: ESDM open data 2020–23. Years with no declared volume are left out."}
+            </p>
+            <p>
+              Price: Central Java Governor Regulation 7/2025. The price area C annex prints its P column with an
+              apparent typo,
+              so the NPA column is used as printed. Household exemption comes from a secondary source; check the Law 1/2022
+              article before leaving households out of the rupiah figure.
+            </p>
+            {semarang && (
+              <p>
+                The utility (PDAM) distributed {PDAM_DISTRIBUTED} Mm³ in 2022. It covers 62% of domestic demand and takes about
+                19% of its supply from deep groundwater. Industry runs almost entirely on its own wells.
+              </p>
+            )}
+            {billing?.note && <p>Billing check {billing.note}</p>}
+          </div>
+        </Fold>
       </div>
     </div>
   );
 }
+

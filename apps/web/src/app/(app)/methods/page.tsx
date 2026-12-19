@@ -7,10 +7,10 @@ import type { Source, ValidationCheck } from "@/lib/api";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
+import { LabelBadge } from "@/components/neraca/help";
 import {
   Badge,
   ErrorBlock,
-  LabelBadge,
   LoadingBlock,
   SectionTitle,
   cn,
@@ -28,18 +28,18 @@ const LABELS: {
   {
     tone: "blue",
     name: "Validated",
-    copy: "Checked against an independent truth with a pass mark set in advance.",
+    copy: "Checked against independent data, with the pass mark set in advance.",
     foot: "16 km demand split · Sentinel-1 rate maps tied to GNSS",
   },
   {
     tone: "amber",
-    name: "Lead",
-    copy: "Useful for planning or a visit, not yet checked. Always shown as a range.",
+    name: "Not validated",
+    copy: "Useful for planning or choosing where to visit, but not checked yet. Always shown as a range.",
     foot: "4 km demand · tax gap · inspection leads · pipe ranking",
   },
   {
     tone: "green",
-    name: "Data",
+    name: "Official",
     copy: "Official records shown as published, with year and source.",
     foot: "ESDM declared volumes · NPA price table · conservation zones",
   },
@@ -52,7 +52,7 @@ const STEPS = [
   },
   {
     title: "Why it sinks",
-    body: "About 80% of the pattern follows soft-clay thickness; the rest is a regional fall in deep-aquifer pressure. So sinking does not point at single wells.",
+    body: "About 80% of the pattern follows soft-clay thickness; the rest is a regional fall in deep-aquifer pressure. So sinking cannot be traced to a single well.",
   },
   {
     title: "How much is used",
@@ -161,7 +161,7 @@ function SourceRow({ source }: { source: Source }) {
       ) : (
         <span className="min-w-0 flex-1 py-2.5">{text}</span>
       )}
-      <LabelBadge label={source.label} className="mt-2.5" />
+      <LabelBadge plain label={source.label} className="mt-2.5" />
     </li>
   );
 }
@@ -191,11 +191,10 @@ export default function MethodsPage() {
   return (
     <div className="bg-surface px-4 py-6 md:px-[max(32px,calc(50%-568px))] md:py-8">
       <h1 className="text-[28px] font-semibold leading-9 text-ink md:text-[32px] md:leading-10">
-        How every layer is made
+        How the figures are made
       </h1>
       <p className="mt-2 max-w-[560px] text-[16px] leading-6 text-ink-2">
-        Every layer either stands on a result this project validated or carries the
-        Lead label. Tests are written down before they run.
+        Every figure has a tag that shows how far to trust it. We write each test down before running it.
       </p>
       <div className="mt-1 flex flex-wrap gap-x-6">
         <Link href="/leads/validation" className={TEXT_LINK}>
@@ -222,7 +221,7 @@ export default function MethodsPage() {
 
       <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
         <section>
-          <SectionTitle>From radar and records to the three modules</SectionTitle>
+          <SectionTitle>From raw data to the three screens</SectionTitle>
           <ol className="mt-4 max-w-[560px] space-y-5">
             {STEPS.map((step, index) => (
               <li key={step.title}>
@@ -306,8 +305,7 @@ export default function MethodsPage() {
           Data sources
         </SectionTitle>
         <p className="mt-2 max-w-[560px] text-[16px] leading-6 text-ink-2">
-          Official records, measured layers and research experiments linked to the app.
-          Missing entries stay missing; they are never filled with a guess.
+          If we could not get a source, it is marked Missing.
         </p>
 
         {sourcesState.loading && !sourcesState.data ? (
@@ -335,9 +333,6 @@ export default function MethodsPage() {
           </div>
         )}
 
-        <p className="mt-6 max-w-[560px] text-[14px] leading-5 text-ink-3">
-          Missing sources carry the Missing label. Layer labels follow the same three tiers shown above.
-        </p>
       </section>
     </div>
   );

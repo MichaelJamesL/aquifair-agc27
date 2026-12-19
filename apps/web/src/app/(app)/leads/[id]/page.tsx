@@ -15,6 +15,8 @@ import {
   type ProvenanceLabel,
 } from "@/lib/api";
 import { num } from "@/lib/format";
+import { LEAD_FILTERS, filterName } from "@/lib/lead-filters";
+import { Fold, LabelBadge } from "@/components/neraca/help";
 import { OverlayMap, type OverlayLayer } from "@/components/neraca/overlay-map";
 import { useApi } from "@/lib/use-api";
 import { useRole } from "@/components/neraca/role-context";
@@ -24,7 +26,6 @@ import {
   CodeTag,
   EmptyState,
   ErrorBlock,
-  LabelBadge,
   LoadingBlock,
   SectionTitle,
   cn,
@@ -100,13 +101,9 @@ export default function LeadDetailPage() {
       <LeadShell>
         <div className="mt-2 max-w-[760px] md:mt-5">
           <h1 className="text-[28px] font-semibold leading-8 text-ink md:text-[32px] md:leading-10">Lead record</h1>
-          <p className="mt-2 text-[16px] leading-6 text-ink-2">
-            A lead carries coordinates, a building footprint and satellite images of the site. Those
-            fields are withheld from public, regulator and planner views (risk R7).
-          </p>
           <div className="mt-5">
             <EmptyState
-              title="Lead addresses are inspector-only"
+              title="Sites are shown to inspectors only"
               icon={<ShieldAlert size={24} />}
               action={
                 <Button variant="primary" size="md" icon={<ShieldAlert size={18} />} onClick={() => setRole("inspector")}>
@@ -114,8 +111,7 @@ export default function LeadDetailPage() {
                 </Button>
               }
             >
-              Switch to the inspector role to load this record. The public view only exposes
-              counts per district.
+              Everyone else sees counts per district.
               {reason && <span className="mt-2 block text-[14px] leading-5 text-ink-3">{reason}</span>}
             </EmptyState>
           </div>
@@ -153,8 +149,7 @@ export default function LeadDetailPage() {
         </div>
         <h1 className="mt-3 text-[28px] font-semibold leading-8 text-ink md:text-[32px] md:leading-10">Lead not available</h1>
         <p className="mt-2 max-w-[70ch] text-[16px] leading-6 text-ink-2">
-          No lead with this id exists in the current list. Lead ids come from the position of the new
-          roof; when the satellite layers are rebuilt, a site can drop out of the list.
+          This id is not in the current list. A site can drop out when the satellite data is updated.
         </p>
 
         <div className="mt-6">
@@ -173,33 +168,10 @@ export default function LeadDetailPage() {
             }
           >
             {reason ??
-              "The backend returned no lead list and no reason. This page will not invent an address, footprint or visit outcome to fill the gap."}
+              "No data came back for this id."}
           </EmptyState>
         </div>
 
-        <ol className="mt-8 grid gap-x-8 gap-y-5 md:grid-cols-3">
-          {[
-            {
-              title: "A new large building",
-              body: "A roof that appears after the 2022 zone map and holds for at least two dry seasons, at least 1,000 m², radar-bright now and not in 2022, in a factory, hotel, mall or hospital class. Source: Sentinel-2 2021–2026, Sentinel-1, OpenStreetMap, Overture places.",
-            },
-            {
-              title: "Inside a closed zone",
-              body: "The point must fall in a critical or damaged conservation zone, where no new well permit can be issued.",
-            },
-            {
-              title: "Outside the PDAM proxy",
-              body: "Hotels, malls and hospitals only: the district has piped coverage below 50 %. The network map is not public, so this is a proxy, not a boundary. Factories skip it: PDAM sells industry almost no water.",
-            },
-          ].map((item, index) => (
-            <li key={item.title} className="border-t border-line-strong pt-3">
-              <p className="text-[16px] font-semibold leading-6 text-ink">
-                {index + 1}. {item.title}
-              </p>
-              <p className="mt-1 text-[15px] leading-[22px] text-ink-2">{item.body}</p>
-            </li>
-          ))}
-        </ol>
       </LeadShell>
     );
   }
@@ -232,13 +204,13 @@ function Fact({
       <dt className="text-[14px] leading-6 text-ink-3">{term}</dt>
       <dd className="text-[15px] leading-[22px] text-ink">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold">{children}</span>
+          <span className="font-semibold has-[ul]:w-full">{children}</span>
           {label && <LabelBadge label={label} />}
         </div>
         {note && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] leading-5 text-ink-3">
             {note}
-            {noteLabel && <LabelBadge label={noteLabel} />}
+            {noteLabel && noteLabel !== label && <LabelBadge label={noteLabel} />}
           </div>
         )}
       </dd>
@@ -246,12 +218,12 @@ function Fact({
   );
 }
 
-function FilterResult({ number, passed }: { number: string; passed: boolean | null }) {
+function FilterResult({ name, passed }: { name: string; passed: boolean | null }) {
   return (
-    <li className="inline-flex items-center gap-1">
-      {number}
+    <li className="flex items-center justify-between gap-3">
+      {name}
       {passed == null ? (
-        <span className="font-normal text-ink-3">n/a</span>
+        <span className="font-normal text-ink-3">not needed</span>
       ) : passed ? (
         <Check size={17} strokeWidth={2.5} className="text-green-700" role="img" aria-label="passed" />
       ) : (
@@ -319,7 +291,7 @@ function LeadRecord({ lead }: { lead: Lead }) {
           {lead.use_class === "unknown" ? (
             <Badge>Site check · class unknown, not a lead</Badge>
           ) : failed.length ? (
-            <Badge>Candidate · fails filter {failed.join(", ")}, not a lead</Badge>
+            <Badge>Not a lead · not {failed.map(filterName).join(", ")}</Badge>
           ) : (
             <Badge tone="dark">
               Lead <span className="capitalize">{lead.use_class}</span>
@@ -376,8 +348,7 @@ function LeadRecord({ lead }: { lead: Lead }) {
             <OverlayMap overlays={overlays} bounds={bounds} />
           </div>
           <p className="px-4 py-3 text-[14px] leading-5 text-ink-3 md:px-5">
-            Footprint traced on 10 m pixels (about one pixel of error at the edges). A patch can hold more
-            than one building.
+            Edges are good to about 10 m. May hold more than one building.
           </p>
         </section>
 
@@ -409,17 +380,17 @@ function LeadRecord({ lead }: { lead: Lead }) {
             <Fact term="PDAM supply" label={lead.labels.pdam_status}>
               <span className="font-normal">{lead.pdam_status}</span>
             </Fact>
-            <Fact term="Filters 1-4">
-              <ul className="flex flex-wrap gap-x-4">
-                {["1", "2", "3", "4"].map((key) => (
-                  <FilterResult key={key} number={key} passed={lead.filters[key] ?? null} />
+            <Fact term="Filters">
+              <ul className="w-full space-y-0.5 font-medium">
+                {LEAD_FILTERS.map(({ key, name }) => (
+                  <FilterResult key={key} name={name} passed={lead.filters[key] ?? null} />
                 ))}
               </ul>
             </Fact>
             <Fact
               term="Sinking here"
               label={lead.sinking_mm_yr == null ? undefined : lead.labels.sinking_mm_yr}
-              note="2023–26, context"
+              note="2023–26"
             >
               {lead.sinking_mm_yr == null ? "—" : `${lead.sinking_mm_yr} mm/yr`}
             </Fact>
@@ -539,19 +510,18 @@ function LeadRecord({ lead }: { lead: Lead }) {
             ))}
           </ul>
           <p className="mt-4 text-[14px] leading-5 text-ink-3">
-            A lead is a reason to visit, not a verdict. Each saved visit feeds the hit rate per class (V6).
+            Only a site visit can confirm a lead.
           </p>
         </section>
       </div>
 
-      <section className="mt-6">
-        <h2 className="text-[20px] font-semibold leading-6 text-ink">Provenance</h2>
-        <div className="mt-3 flex flex-wrap gap-1.5">
+      <Fold title="Sources" className="mt-6">
+        <div className="flex flex-wrap gap-1.5">
           {lead.source_ids.map((id) => (
             <CodeTag key={id}>{id}</CodeTag>
           ))}
         </div>
-      </section>
+      </Fold>
 
       <Link href="/leads" className={cn(LINK_BUTTON, SECONDARY, "mt-6 max-sm:w-full")}>
         <ArrowLeft size={17} /> Back to all leads
