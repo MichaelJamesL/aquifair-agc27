@@ -45,7 +45,7 @@ export default function SignInPage() {
           <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload />
         </Link>
         <h1 className="max-w-[17em] text-balance px-4 py-6 text-[26px] font-bold leading-[1.1] tracking-[-0.01em] md:px-8 md:py-10 md:text-[36px] lg:pb-6 lg:pt-[12vh] lg:text-[clamp(38px,3.6vw,56px)]">
-          One account of groundwater, for the people who act on it.
+          Groundwater accounts for tax offices, inspectors and water planners
         </h1>
       </header>
 
@@ -53,7 +53,7 @@ export default function SignInPage() {
         <div className="w-full max-w-[560px]">
           <h2 className="text-[24px] font-semibold leading-8 text-ink md:text-[30px] md:leading-9">Sign in</h2>
           <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-            Choose a role. There is no login in this demo; the dropdown only changes the view.
+            Choose a role to set what you see. This is a demo, so there is no login.
           </p>
 
           <fieldset className="mt-5 divide-y divide-line overflow-hidden rounded-lg border border-line-strong bg-surface">
@@ -116,10 +116,10 @@ export default function SignInPage() {
         </p>
         <ul className="space-y-3 text-[15px] leading-6 text-blue-100">
           <li className="flex items-center gap-3">
-            <Badge tone="blue" className="w-[76px] justify-center">Validated</Badge> checked against a true value
+            <Badge tone="blue" className="w-[104px] shrink-0 justify-center">Validated</Badge> passed a test with its pass mark set in advance
           </li>
           <li className="flex items-center gap-3">
-            <Badge tone="amber" className="w-[76px] justify-center">Lead</Badge> a reason to look, not a verdict
+            <Badge tone="amber" className="w-[104px] shrink-0 justify-center">Not validated</Badge> our estimate, with no independent check yet
           </li>
         </ul>
       </aside>
