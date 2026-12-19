@@ -60,7 +60,8 @@ const DAY = { ...NIGHT, day: 1, lights: 0, column: 0 };
 const LYING = "(orientation: landscape) and (max-height: 500px) and (max-width: 1023px)";
 
 const LOOKS: Record<Chapter, Look> = {
-  hero: { ...NIGHT, from: [-66, 25, -116], to: [-14, 14.5, 2], back: 2.5, tilt: 5.5 },
+  // looks above the column, so its top label clears the header on short windows too
+  hero: { ...NIGHT, from: [-66, 25, -116], to: [-14, 18.5, 2], back: 2.5, tilt: 5.5 },
   gap: { ...NIGHT, from: [-92, 27, -70], to: [-22, 19, 3], back: 2.3, tilt: -4 },
   sinking: { ...NIGHT, from: [214, 104, -104], to: [0, -9, 2], lights: 0.1, sink: 1, column: 0 },
   accounts: { ...DAY, from: [-24, 122, 168], to: [0, 12, 2], city: 0, province: 1, column: 1 },

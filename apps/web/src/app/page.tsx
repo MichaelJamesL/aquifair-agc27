@@ -116,7 +116,7 @@ export default function HomePage() {
             </header>
 
             <div className="flex flex-1 items-end lg:min-h-[calc(100svh-var(--bar-h))] lg:flex-none lg:items-center">
-              <div className={cn(WRAP, "w-full pb-7 md:pb-12 lg:pb-16")}>
+              <div className={cn(WRAP, "w-full pb-7 md:pb-12 lg:py-10 lying:pt-5 max-lg:portrait:[@media(max-height:740px)]:pb-2")}>
                 <h1 className="max-w-[11em] text-balance text-[38px] font-bold leading-[1.02] tracking-[-0.025em] md:text-[clamp(48px,5.4vw,88px)] lying:max-w-[46%] max-lg:[@media(max-height:740px)]:text-[32px]">
                   Semarang declared 10&nbsp;million&nbsp;m³ of groundwater. It likely used 28 to 55.
                 </h1>
