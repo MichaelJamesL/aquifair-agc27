@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { ProvenanceLabel } from "@/lib/api";
 
 export const cn = (...values: (string | false | null | undefined)[]) =>
   values.filter(Boolean).join(" ");
@@ -39,26 +38,6 @@ export function Badge({
   );
 }
 
-const LABEL_TONE: Record<ProvenanceLabel, BadgeTone> = {
-  OFFICIAL: "green",
-  MEASURED: "blue",
-  TESTED: "blue",
-  CALCULATED: "gray",
-  WEAK: "amber",
-  SCENARIO: "purple",
-  MISSING: "red",
-};
-
-const LABEL_TEXT: Record<ProvenanceLabel, string> = {
-  OFFICIAL: "Official",
-  MEASURED: "Measured",
-  TESTED: "Validated",
-  CALCULATED: "Calculated",
-  WEAK: "Weak source",
-  SCENARIO: "Scenario",
-  MISSING: "Missing",
-};
-
 /** Colour of a check's status or result, the same on every page. */
 export function checkTone(value: string | undefined): BadgeTone {
   if (value === "pass") return "green";
@@ -69,20 +48,6 @@ export function checkTone(value: string | undefined): BadgeTone {
 
 export function checkText(result: string): string {
   return result === "pass" ? "Passed" : result === "fail" ? "Did not pass" : result;
-}
-
-export function LabelBadge({
-  label,
-  className,
-}: {
-  label: ProvenanceLabel;
-  className?: string;
-}) {
-  return (
-    <Badge tone={LABEL_TONE[label]} className={className}>
-      {LABEL_TEXT[label]}
-    </Badge>
-  );
 }
 
 export function CodeTag({ children }: { children: ReactNode }) {
