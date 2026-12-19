@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CityScene } from "@/components/landing/city-scene";
 import { GroundCompare } from "@/components/landing/ground-compare";
+import { LogoBlock } from "@/components/neraca/logo-block";
 import { Badge, cn } from "@/components/neraca/ui";
 import { SINK_COLOURS } from "@/lib/ground";
 
@@ -94,9 +95,7 @@ export default function HomePage() {
         <CityScene>
           <section data-chapter className="relative flex min-h-svh flex-col text-white lg:h-[135svh]">
             <header className="flex flex-wrap items-stretch border-b border-white/15 max-md:bg-navy-900">
-              <Link href="/" className="flex h-[var(--bar-h)] shrink-0 items-center bg-surface px-4 md:px-8">
-                <Image src="/AquiFair_logo_for_light_bg.png" alt="AquiFair home" width={108} height={28} preload />
-              </Link>
+              <LogoBlock />
               <nav aria-label="Main" className="order-last grid w-full grid-cols-4 border-t border-white/15 md:order-none md:ml-auto md:flex md:w-auto md:border-t-0">
                 {NAV.map(([label, href]) => (
                   <Link
