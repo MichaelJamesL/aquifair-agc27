@@ -11,9 +11,11 @@ of five passes, then patched by script for the defects the critic found (one wro
 one invented caption, one garbled word, one wrong arrow, one missing arrowhead). Its labels were checked against the data below.
 
 Two technical figures sit beside it and are not used in the guide: `figures/roof-detector.png` (how module B
-finds new roofs, from `apps/backend/scripts/build_leads.py`) and `figures/accounts-pipes.png` (modules A and C,
-from the volume-split experiment and `apps/backend/scripts/prereg_v5_v7_v8.md`). Each came from three passes of
-the same loop; their wrong arrows and garbled words were then fixed by script.
+finds new roofs, filters them to leads and ranks the unknown ones with AlphaEarth, from
+`apps/backend/scripts/build_leads.py` and `enrich_unknown_hints.py`) and `figures/accounts-pipes.png` (modules A and C,
+from the volume-split experiment and `apps/backend/scripts/prereg_v5_v7_v8.md`). The first
+uses artwork from MAI-Image-2.7, laid out and wired by script; the second came from three passes of the same loop, then
+its wrong arrows and garbled words were fixed by script.
 
 In all three figures every text label was then erased and redrawn as crisp text (Arial Narrow) at twice the
 generated size (2720 x 1536), so the wording is exact and stays sharp in print.
