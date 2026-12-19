@@ -11,22 +11,23 @@ import { useRole } from "@/components/neraca/role-context";
 import { MapWorkspace } from "@/components/neraca/map-workspace";
 import { RegionMap } from "@/components/neraca/region-map";
 import { RouteLine } from "@/components/neraca/route-line";
-import { Badge, Button, CodeTag, ErrorBlock, LoadingBlock, RangeBar, cn } from "@/components/neraca/ui";
+import { Fold, LabelBadge, Terms, Tip } from "@/components/neraca/help";
+import { Button, CodeTag, ErrorBlock, LoadingBlock, RangeBar, cn } from "@/components/neraca/ui";
 
 type Metric = "tax_gap" | "declared" | "estimated" | "share";
 type UseGroup = 2 | 3 | 4;
 
 const YEARS = [2020, 2021, 2022, 2023];
-const METRICS: { key: Metric; label: string; sub: string }[] = [
-  { key: "tax_gap", label: "Tax gap", sub: "Rupiah per year, range" },
-  { key: "declared", label: "Declared volume", sub: "m³ from ESDM records" },
-  { key: "estimated", label: "Estimated use", sub: "m³, business and household" },
-  { key: "share", label: "Declared ÷ estimated", sub: "Share of use that is reported" },
+const METRICS: { key: Metric; label: string; meaning: string }[] = [
+  { key: "tax_gap", label: "Tax gap", meaning: "Tax on the water nobody declared, rupiah per year." },
+  { key: "declared", label: "Declared volume", meaning: "What companies reported to the ESDM office." },
+  { key: "estimated", label: "Estimated use", meaning: "What business and households probably pump." },
+  { key: "share", label: "Declared ÷ estimated", meaning: "The share of use that is reported." },
 ];
 const GROUPS: { key: UseGroup; label: string }[] = [
-  { key: 4, label: "K4 low" },
-  { key: 3, label: "K3 medium" },
-  { key: 2, label: "K2 high" },
+  { key: 4, label: "Low risk" },
+  { key: 3, label: "Medium" },
+  { key: 2, label: "High risk" },
 ];
 
 // Undeclared tax is orange, declared volume navy, anything estimated blue.
@@ -87,6 +88,11 @@ function metricRange(account: Account, metric: Metric, group: UseGroup, tariffs:
     };
   }
   return null;
+}
+
+/** Tax gap from the cheapest to the dearest price, in billion rupiah. */
+function taxGapText(low: number, high: number) {
+  return `Rp ${num(low / 1e9, 0)}–${num(high / 1e9, 0)} bn`;
 }
 
 function metricLabel(metric: Metric) {
@@ -212,8 +218,11 @@ export default function AccountsPage() {
     (sum, account) => sum + (metricValue(account, metric, group, tariffs) ?? 0),
     0,
   );
+  const taxRanges = withValue.map((account) => metricRange(account, "tax_gap", group, tariffs));
+  const taxTotal = (end: "low" | "high") => taxRanges.reduce((sum, range) => sum + (range?.[end] ?? 0), 0);
   const average = withValue.length ? total / withValue.length : null;
   const selected = accounts.find((account) => account.region.id === selectedId) ?? accounts[0];
+  const selectedTax = selected ? metricRange(selected, "tax_gap", group, tariffs) : null;
   const visible = showAll ? ranked : ranked.slice(0, 10);
 
   const loading = accountsState.loading && !accounts.length;
@@ -259,55 +268,61 @@ export default function AccountsPage() {
       </fieldset>
 
       <fieldset>
-        <legend className="text-[15px] font-semibold text-ink">Map shows</legend>
+        <legend className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          Map shows
+          <Tip label="Map layers">
+            <Terms items={METRICS.map((item) => [item.label, item.meaning])} />
+          </Tip>
+        </legend>
         <div className="mt-1">
           {METRICS.map((item) => (
-            <label key={item.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-[15px] leading-5 text-ink">
+            <label key={item.key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-medium leading-5 text-ink xl:min-h-9">
               <input
                 type="radio"
                 name="metric"
                 checked={metric === item.key}
                 onChange={() => setMetric(item.key)}
-                className="mt-px size-[18px] shrink-0 accent-blue-700"
+                className="size-[18px] shrink-0 accent-blue-700"
               />
-              <span>
-                <span className="block font-medium">{item.label}</span>
-                <span className="block text-[14px] text-ink-3">{item.sub}</span>
-              </span>
+              {item.label}
             </label>
           ))}
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend className="text-[15px] font-semibold text-ink">
-          <span className="flex items-center gap-2">
-            Priced as use group <CodeTag>NPA</CodeTag>
-          </span>
-        </legend>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {GROUPS.map((item) => (
-            <button key={item.key} type="button" aria-pressed={item.key === group} onClick={() => setGroup(item.key)} className={choice(item.key === group)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[14px] leading-5 text-ink-3">
-          Price area C, top volume tier, tax 20% of NPA. Rp&nbsp;11,140 per m³ for K3.
-        </p>
-      </fieldset>
+      {metric === "tax_gap" && (
+        <fieldset>
+          <legend className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+            Priced as business type
+            <Tip label="Business type">
+              The official price rises with business risk (groups K4, K3 and K2 of Governor Regulation 7/2025). Tax is
+              20% of
+              that price, at the top volume tier. For Semarang City, medium risk pays Rp&nbsp;11,140 per m³.
+            </Tip>
+          </legend>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {GROUPS.map((item) => (
+              <button key={item.key} type="button" aria-pressed={item.key === group} onClick={() => setGroup(item.key)} className={choice(item.key === group)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="border-t border-line pt-4 max-xl:hidden">{ramp}</div>
 
-      <p className="border-t border-line pt-4 text-[14px] leading-5 text-ink-2">
-        Every figure is a range. Rows marked “model” use the regency model, which is not validated: treat its gap as a
-        reason to look, not a finding. Open a regency or city to see how each number is built.
-      </p>
-
-      <p className="mt-auto text-[13px] leading-[18px] text-ink-3">
-        Declared: Central Java ESDM office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025. Tax
-        rate: Semarang City Bylaw 10/2023.
-      </p>
+      <Fold title="About this data" className="mt-auto">
+        <p>
+          Only Semarang City has a validated estimate. The other 34 use a regency model (BPS population, OSM industrial
+          land) that is not validated, so check their gap before acting on it.
+        </p>
+        <p>
+          Declared: Central Java ESDM office open data 2020–23 (CC-BY). Price: Central Java Governor Regulation 7/2025.
+          Tax
+          rate: Semarang City Bylaw 10/2023. Boundaries: geoBoundaries, coast OpenStreetMap.
+        </p>
+      </Fold>
     </>
   );
 
@@ -343,9 +358,7 @@ export default function AccountsPage() {
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-ink-2">Tax gap</dt>
           <dd className="font-semibold text-gap-ink">
-            {selected.gap.central == null
-              ? "not estimated"
-              : `Rp ${billionRupiah(selected.gap.central * taxFor(selected, group, tariffs))} /yr`}
+            {selectedTax ? `${taxGapText(selectedTax.low, selectedTax.high)}/yr` : "not estimated"}
           </dd>
         </div>
       </dl>
@@ -361,24 +374,27 @@ export default function AccountsPage() {
   const legend = (
     <div className="space-y-3 md:rounded-lg md:bg-surface md:p-3.5 md:shadow-pop">
       <div className="xl:hidden">{ramp}</div>
-      <p className="text-[14px] leading-5 text-ink-2">
-        <Badge tone={metric === "declared" ? "green" : "amber"} className="mr-2">
-          {metric === "declared" ? "Data" : "Lead"}
-        </Badge>
-        {metric === "declared"
-          ? "Declared volumes are official for all 35 regencies and cities."
-          : "Semarang City uses the validated 16 km estimate. The other 34 use a regency model (BPS population, OSM industrial land) that is not validated."}
-      </p>
-      <p className="text-[13px] leading-[18px] text-ink-3">
-        Regency and city boundaries: geoBoundaries, coast OpenStreetMap · 35 regencies and cities
-      </p>
+      {metric === "declared" ? (
+        <div className="flex items-center gap-2 text-[14px] leading-5 text-ink-2">
+          <LabelBadge label="OFFICIAL" /> All 35 areas
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2 text-[14px] leading-5 text-ink-2">
+            <LabelBadge label="TESTED" /> Semarang City
+          </div>
+          <div className="flex items-center gap-2 text-[14px] leading-5 text-ink-2">
+            <LabelBadge label="UNVALIDATED" /> The other 34
+          </div>
+        </>
+      )}
     </div>
   );
 
   return (
     <MapWorkspace
       title="Groundwater accounts"
-      intro="Declared abstraction vs estimated use per regency or city, priced with the official groundwater price."
+      intro="How much water was declared, and how much was probably used."
       controlsLabel="Year and map"
       controls={controls}
       map={
@@ -395,32 +411,33 @@ export default function AccountsPage() {
           {!accounts.length
             ? null
             : withValue.length === accounts.length
-            ? `${metric === "share" ? "Average" : "Sum"} over all 35 regencies and cities, ${year}${metric === "share" ? "" : ", as a range"}`
-            : `Regions with a ${metric === "declared" ? "reported value" : "value"} · ${withValue.length} of ${accounts.length}`}
+            ? `All 35 regencies and cities, ${year}`
+            : `${withValue.length} of ${accounts.length} regencies and cities, ${year}`}
         </p>
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[15px] text-ink-2">
           <span className={cn("text-[30px] font-semibold leading-9", metric === "tax_gap" ? "text-gap-ink" : "text-ink")}>
             {metric === "tax_gap"
-              ? `Rp ${billionRupiah(withValue.length ? total : null)}`
+              ? withValue.length
+                ? taxGapText(taxTotal("low"), taxTotal("high"))
+                : "—"
               : metric === "share"
                 ? percent(average)
                 : `${mm3(withValue.length ? total : null, 1)} Mm³`}
           </span>
-          {metric === "tax_gap" ? "per year" : metric === "share" ? "reported" : metricLabel(metric).toLowerCase()}
-        </p>
-        <p className="mt-1 text-[14px] leading-5 text-ink-2">
-          {!accounts.length
-            ? null
-            : metric !== "declared"
-            ? "Semarang City validated; the rest from the regency model, not validated."
-            : withValue.length === accounts.length
-              ? "All regions have a reported value."
-              : "Other regions stay grey in the table and map."}
+          {metric === "tax_gap" ? "per year" : metric === "share" ? "reported on average" : "per year"}
         </p>
         {metric === "estimated" && (
-          <p className="mt-1 text-[14px] leading-5 text-ink-3">
-            Solid stop: declared. Thick stretch: estimated range. Dashes: the distance between them.
-          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-5 text-ink-2">
+            <li className="flex items-center gap-1.5">
+              <span className="size-3 rounded-full bg-navy-900" /> Declared
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="w-5 border-t-[3px] border-dashed border-gap" /> Not declared
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="h-[5px] w-5 bg-blue-700" /> Estimated
+            </li>
+          </ul>
         )}
       </div>
 
@@ -439,7 +456,11 @@ export default function AccountsPage() {
           <>
             <p className="flex justify-between gap-3 border-b border-line-strong py-2.5 text-[14px] font-semibold leading-5 text-ink-3">
               <span>Regency / city</span>
-              <span>{metric === "tax_gap" ? "Tax gap, Rp/yr" : metricUnit(metric)}</span>
+              <span>
+                {metric === "tax_gap"
+                  ? `Rp/yr, ${GROUPS.find((item) => item.key === group)?.label.toLowerCase()} price`
+                  : metricUnit(metric)}
+              </span>
             </p>
             <ol>
               {visible.map((account, index) => {
@@ -466,7 +487,7 @@ export default function AccountsPage() {
                           Area {account.region.wilayah}
                           {value == null && metric !== "declared" && " · not estimated"}
                           {value != null && metric !== "declared" && account.estimate_method === "regency_model" && (
-                            <span className="font-medium text-amber-800"> · model</span>
+                            <span className="font-medium text-amber-800"> · not validated</span>
                           )}
                         </span>
                         {metric === "estimated" && range && account.declared.value != null ? (
