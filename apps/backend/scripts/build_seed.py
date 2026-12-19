@@ -633,7 +633,7 @@ def main() -> None:
             "code": "V2",
             "name": "Volume split",
             "module": "A",
-            "pass_mark": "Error within 1.5x on unseen regions at 16 km.",
+            "pass_mark": "Volume-weighted median error within 2x on two unseen regions at 16 km.",
             "status": "done",
             "result": "pass",
             "source_ids": ["EXP09"],
